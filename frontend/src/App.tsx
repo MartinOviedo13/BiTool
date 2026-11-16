@@ -101,41 +101,41 @@ export function App() {
   const isRepartidor = user.rol === 'repartidor';
 
   return (
-    <div className="min-h-[100dvh] flex flex-col app-canvas text-slate-100">
-      <Navbar activeTab={activeTab} onTabChange={handleTabChange} />
+    <div className="app">
+      <Navbar activeTab={activeTab} onTabChange={handleTabChange}>
+        <main className="content animate-fade-in">
+          {/* Vistas exclusivas de clientes */}
+          {isCliente && activeTab === 'portal' && <PortalHotelView />}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 animate-fade-in">
-        {/* Vistas exclusivas de clientes */}
-        {isCliente && activeTab === 'portal' && <PortalHotelView />}
+          {/* Vistas operativas, auditoría y logística de entregas */}
+          {(isAdmin || isOperario) && activeTab === 'matrix' && <MatrixEntryView />}
+          {(isAdmin || isOperario || isRepartidor) && activeTab === 'auditoria' && <AuditoriaView />}
+          {(isAdmin || isRepartidor) && activeTab === 'entregas' && <EntregasView />}
 
-        {/* Vistas operativas, auditoría y logística de entregas */}
-        {(isAdmin || isOperario) && activeTab === 'matrix' && <MatrixEntryView />}
-        {(isAdmin || isOperario || isRepartidor) && activeTab === 'auditoria' && <AuditoriaView />}
-        {(isAdmin || isRepartidor) && activeTab === 'entregas' && <EntregasView />}
+          {/* Vistas administrativas */}
+          {isAdmin && activeTab === 'dashboard' && <DashboardView />}
+          {isAdmin && activeTab === 'import' && <ImportView />}
+          {isAdmin && activeTab === 'catalog' && <CatalogView />}
+          {isAdmin && activeTab === 'ai' && <AIInsightsView />}
+        </main>
 
-        {/* Vistas administrativas */}
-        {isAdmin && activeTab === 'dashboard' && <DashboardView />}
-        {isAdmin && activeTab === 'import' && <ImportView />}
-        {isAdmin && activeTab === 'catalog' && <CatalogView />}
-        {isAdmin && activeTab === 'ai' && <AIInsightsView />}
-      </main>
-
-      <footer className="border-t border-triton-slate/40 bg-triton-navy-dark py-5 sm:py-6 text-center text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
-          <p className="flex items-center gap-2">
-            <img
-              src="/logo-triton.jpg"
-              alt="Tritón"
-              className="w-5 h-5 rounded object-contain border border-triton-teal/40"
-            />
-            <span className="font-bold text-white">TRITÓN</span> &copy;{' '}
-            {new Date().getFullYear()} &mdash; Lavadero Industrial SRL
-          </p>
-          <p className="text-slate-400 text-[11px] sm:text-xs">
-            Sistema de Gestión y Business Intelligence &bull; TRITÓN
-          </p>
-        </div>
-      </footer>
+        <footer className="border-t border-[var(--border)] bg-[var(--surface)] py-4 px-6 text-xs text-[var(--muted)] mt-auto">
+          <div className="max-w-[1700px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
+            <p className="flex items-center gap-2">
+              <img
+                src="/logo-triton.jpg"
+                alt="Tritón"
+                className="w-5 h-5 rounded object-contain border border-[var(--border)]"
+              />
+              <span className="font-bold text-[var(--text)]">TRITÓN</span> &copy;{' '}
+              {new Date().getFullYear()} &mdash; Lavadero Industrial SRL
+            </p>
+            <p className="text-[var(--muted)] text-[11px] sm:text-xs">
+              Sistema de Gestión y Business Intelligence &bull; TRITÓN
+            </p>
+          </div>
+        </footer>
+      </Navbar>
 
       {isAdmin && (
         <>

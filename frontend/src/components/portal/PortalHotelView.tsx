@@ -150,118 +150,117 @@ export const PortalHotelView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 pb-24 md:pb-6 max-w-5xl mx-auto">
-      {/* Stitch B2B Telemetry & Delivery Lifecycle Strip */}
-      <div className="stitch-panel p-4 bg-triton-navy/95 border border-triton-slate/50 shadow-md">
-        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-black uppercase tracking-wider text-triton-aqua">Circuito de Ropa & Lavandería</span>
-            <span className="stitch-telemetry-pill text-[9px] py-0.5">Trazabilidad En Vivo</span>
+    <div className="page-stack pb-24 md:pb-6 max-w-5xl mx-auto">
+      {/* Encabezado Hero Figma Make (.portal-hero) */}
+      <section className="portal-hero">
+        <div className="flex items-start gap-3.5">
+          <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/20 bg-[#0d1c28] shrink-0 p-1 flex items-center justify-center shadow-inner">
+            <img src="/logo-triton.jpg" alt="TRITÓN" className="w-full h-full object-contain rounded-lg" />
           </div>
-          <span className="font-mono-tabular text-xs text-slate-300">Próxima Entrega: Turno Mañana (10:30 hs)</span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-[11px]">
-          <div className="p-2 rounded-xl bg-triton-deep border border-triton-slate/40 flex flex-col items-center">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 mb-1"></span>
-            <span className="font-bold text-white">1. Retiro</span>
-            <span className="text-[10px] text-slate-400">Completado</span>
-          </div>
-          <div className="p-2 rounded-xl bg-triton-deep border border-triton-slate/40 flex flex-col items-center">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 mb-1"></span>
-            <span className="font-bold text-white">2. Recepción</span>
-            <span className="text-[10px] text-slate-400">Pesaje OK</span>
-          </div>
-          <div className="p-2 rounded-xl bg-secondary/20 border border-secondary/40 flex flex-col items-center">
-            <span className="w-2 h-2 rounded-full bg-secondary animate-pulse mb-1"></span>
-            <span className="font-bold text-triton-aqua">3. En Lavado</span>
-            <span className="text-[10px] text-triton-aqua">Túnel Activo</span>
-          </div>
-          <div className="p-2 rounded-xl bg-triton-deep/50 border border-triton-slate/40 flex flex-col items-center opacity-70">
-            <span className="w-2 h-2 rounded-full bg-slate-500 mb-1"></span>
-            <span className="font-bold text-slate-300">4. Calidad</span>
-            <span className="text-[10px] text-slate-400">Control & Doblado</span>
-          </div>
-          <div className="p-2 rounded-xl bg-triton-deep/50 border border-triton-slate/40 flex flex-col items-center opacity-70 col-span-2 sm:col-span-1">
-            <span className="w-2 h-2 rounded-full bg-slate-500 mb-1"></span>
-            <span className="font-bold text-slate-300">5. Entrega</span>
-            <span className="text-[10px] text-slate-400">Remito Salida</span>
+          <div>
+            <span className="status blue">
+              <i className="pulse" />
+              PORTAL HOTEL B2B &bull; TRITÓN Lavadero Industrial
+            </span>
+            <h2>{user?.hotel_nombre || dashboard?.hotel_nombre || 'Mi Hotel'}</h2>
+            <p>Carga rápida de remitos de ropa sucia y control de estado.</p>
           </div>
         </div>
-      </div>
 
-      {/* Encabezado Mobile-Friendly */}
-      <div className="bg-triton-navy/95 border border-triton-slate/40 rounded-2xl p-4 sm:p-6 shadow-xl backdrop-blur-md">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-xl overflow-hidden border border-triton-slate/50 bg-triton-deep shrink-0 p-1 flex items-center justify-center shadow-inner">
-              <img src="/logo-triton.jpg" alt="TRITÓN" className="w-full h-full object-contain" />
+        {/* Pestañas de navegación (.segmented) */}
+        <div className="segmented" role="tablist">
+          <button
+            type="button"
+            onClick={() => setActiveTab('nuevo_remito')}
+            className={`flex items-center gap-1.5 ${activeTab === 'nuevo_remito' ? 'active' : ''}`}
+          >
+            <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Cargar</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className={`flex items-center gap-1.5 ${activeTab === 'dashboard' ? 'active' : ''}`}
+          >
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span>Estado</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('historial')}
+            className={`flex items-center gap-1.5 ${activeTab === 'historial' ? 'active' : ''}`}
+          >
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span>Remitos ({envios.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('liquidacion')}
+            className={`flex items-center gap-1.5 ${activeTab === 'liquidacion' ? 'active' : ''}`}
+          >
+            <FileText className="w-3.5 h-3.5 shrink-0" />
+            <span>Liquidación</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Stepper de Ciclo Activo (.card.cycle-card) */}
+      <article className="card cycle-card">
+        <div className="table-heading">
+          <div className="card-head">
+            <div>
+              <h3>Circuito de Ropa &amp; Lavandería</h3>
+              <p>Trazabilidad en vivo &bull; Próxima Entrega: Turno Mañana (10:30 hs)</p>
+            </div>
+          </div>
+          <span className="status blue">
+            <i className="pulse" />
+            En procesamiento
+          </span>
+        </div>
+
+        <div className="stepper">
+          <div className="step done">
+            <div className="step-mark">
+              <CheckCircle2 className="w-4 h-4" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="bg-triton-deep text-triton-aqua border border-triton-teal/50 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  Portal Hotel B2B
-                </span>
-                <span className="text-slate-500">•</span>
-                <span className="text-slate-400 text-xs font-semibold">TRITÓN Lavadero Industrial</span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white mt-1">
-                {user?.hotel_nombre || dashboard?.hotel_nombre || 'Mi Hotel'}
-              </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Carga rápida de remitos de ropa sucia y control de estado.
-              </p>
+              <strong className="block text-xs font-bold">1. Retiro</strong>
+              <span className="block text-[11px] text-[var(--muted)]">Completado</span>
             </div>
           </div>
-
-          {/* Botones de navegación tipo Pestañas Mobile */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-triton-deep border border-triton-slate/50 p-1 rounded-xl w-full sm:w-auto mt-2 sm:mt-0">
-            <button
-              onClick={() => setActiveTab('nuevo_remito')}
-              className={`py-2 px-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === 'nuevo_remito'
-                  ? 'bg-triton-aqua text-triton-navy font-bold shadow-md shadow-triton-aqua/25'
-                  : 'text-slate-400 hover:text-white hover:bg-triton-deep'
-              }`}
-            >
-              <PlusCircle className="w-4 h-4 shrink-0" />
-              <span>Cargar</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('dashboard')}
-              className={`py-2 px-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === 'dashboard'
-                  ? 'bg-triton-aqua text-triton-navy font-bold shadow-md shadow-triton-aqua/25'
-                  : 'text-slate-400 hover:text-white hover:bg-triton-deep'
-              }`}
-            >
-              <Layers className="w-4 h-4 shrink-0" />
-              <span>Estado</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('historial')}
-              className={`py-2 px-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === 'historial'
-                  ? 'bg-triton-aqua text-triton-navy font-bold shadow-md shadow-triton-aqua/25'
-                  : 'text-slate-400 hover:text-white hover:bg-triton-deep'
-              }`}
-            >
-              <Clock className="w-4 h-4 shrink-0" />
-              <span>Remitos ({envios.length})</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('liquidacion')}
-              className={`py-2 px-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-                activeTab === 'liquidacion'
-                  ? 'bg-triton-aqua text-triton-navy font-bold shadow-md shadow-triton-aqua/25'
-                  : 'text-slate-400 hover:text-white hover:bg-triton-deep'
-              }`}
-            >
-              <FileText className="w-4 h-4 shrink-0" />
-              <span>Liquidación</span>
-            </button>
+          <div className="step done">
+            <div className="step-mark">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+            <div>
+              <strong className="block text-xs font-bold">2. Recepción</strong>
+              <span className="block text-[11px] text-[var(--muted)]">Pesaje OK</span>
+            </div>
+          </div>
+          <div className="step active">
+            <div className="step-mark">3</div>
+            <div>
+              <strong className="block text-xs font-bold">3. En Lavado</strong>
+              <span className="block text-[11px] text-[var(--aqua)] font-semibold">Túnel Activo</span>
+            </div>
+          </div>
+          <div className="step">
+            <div className="step-mark">4</div>
+            <div>
+              <strong className="block text-xs font-bold">4. Calidad</strong>
+              <span className="block text-[11px] text-[var(--muted)]">Control &amp; Doblado</span>
+            </div>
+          </div>
+          <div className="step">
+            <div className="step-mark">5</div>
+            <div>
+              <strong className="block text-xs font-bold">5. Entrega</strong>
+              <span className="block text-[11px] text-[var(--muted)]">Remito Salida</span>
+            </div>
           </div>
         </div>
-      </div>
+      </article>
 
       {/* TICKET / QR CODE GENERADO PARA EL CHOFER (VISTA CELULAR) */}
       {createdEnvio && (

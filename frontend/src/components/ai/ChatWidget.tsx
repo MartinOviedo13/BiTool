@@ -139,22 +139,22 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
 
   // Renderizador unificado del panel de chat (reutilizado tanto en sidebar como en canvas)
   const renderChatPanel = (inCanvas: boolean) => (
-    <div className="flex flex-col h-full bg-slate-900/90 rounded-2xl border border-slate-800 overflow-hidden shadow-xl min-w-0">
+    <div className="card flex flex-col h-full overflow-hidden min-w-0 p-0">
       {/* Header */}
-      <div className="px-3.5 sm:px-4 py-3 border-b border-slate-800 bg-slate-950/70">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-triton-teal/20 text-triton-aqua border border-triton-teal/30">
+      <div className="copilot-head px-3.5 sm:px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-2)]">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="tele-icon blue shrink-0">
               <Bot className="h-4 w-4" />
             </div>
-            <div>
-              <h3 className="font-bold text-slate-100 text-sm flex items-center gap-1.5">
+            <div className="min-w-0">
+              <h3 className="font-bold text-[var(--text)] text-sm flex items-center gap-1.5 flex-wrap">
                 Asistente IA
-                <span className="text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800/60 flex items-center gap-1">
+                <span className="status blue !py-0.5 !px-2 !text-[10px] inline-flex items-center gap-1">
                   <Sparkles className="h-2.5 w-2.5" /> {inCanvas ? 'Gemini 3.8 + Canvas' : 'Gemini 3.8'}
                 </span>
               </h3>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[11px] text-[var(--muted)] truncate">
                 {inCanvas
                   ? 'Consultas y ejecución de herramientas en vivo'
                   : 'Gráficos interactivos & Descarga de Excel'}
@@ -162,12 +162,12 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!inCanvas && (
               <button
                 type="button"
                 onClick={() => handleOpenCanvas()}
-                className="px-2.5 py-1 rounded-xl bg-triton-teal/20 hover:bg-triton-teal/40 text-triton-aqua border border-triton-teal/40 text-[11px] font-bold flex items-center gap-1 transition-all"
+                className="btn secondary !py-1 !px-2.5 !text-[11px] flex items-center gap-1"
                 title="Abrir en espacio de trabajo Canvas dividido"
               >
                 <Columns className="h-3.5 w-3.5" />
@@ -179,7 +179,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+                className="icon-btn"
                 aria-label="Cerrar chat"
               >
                 <X className="h-4 w-4" />
@@ -189,62 +189,60 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
         </div>
 
         {/* Período selector */}
-        <div className="flex flex-wrap items-center gap-1">
-          <Calendar className="h-3.5 w-3.5 text-slate-500" />
-          {(
-            [
-              { id: 'today', label: 'Hoy' },
-              { id: 'last7', label: '7 días' },
-              { id: 'month', label: 'Mes' },
-              { id: 'custom', label: 'Personalizado' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setPeriod(opt.id)}
-              className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-all ${
-                period === opt.id
-                  ? 'bg-triton-teal text-white'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Calendar className="h-3.5 w-3.5 text-[var(--muted)]" />
+          <div className="segmented !p-0.5">
+            {(
+              [
+                { id: 'today', label: 'Hoy' },
+                { id: 'last7', label: '7 días' },
+                { id: 'month', label: 'Mes' },
+                { id: 'custom', label: 'Personalizado' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setPeriod(opt.id)}
+                className={`!py-0.5 !px-2 !text-[11px] ${period === opt.id ? 'active' : ''}`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
           {period === 'custom' && (
             <span className="flex flex-wrap items-center gap-1 mt-1 sm:mt-0 sm:ml-1 w-full sm:w-auto">
               <input
                 type="date"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5 text-[10px] text-slate-200"
+                className="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2 py-0.5 text-[11px] text-[var(--text)]"
               />
-              <span className="text-slate-500">→</span>
+              <span className="text-[var(--muted)]">→</span>
               <input
                 type="date"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5 text-[10px] text-slate-200"
+                className="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2 py-0.5 text-[11px] text-[var(--text)]"
               />
             </span>
           )}
         </div>
-        <p className="text-[10px] text-slate-500 mt-1">Contexto temporal: {periodLabel}</p>
+        <p className="text-[11px] text-[var(--muted)] mt-1.5">Contexto temporal: {periodLabel}</p>
       </div>
 
       {/* Contenedor de Mensajes con ref de scroll interno */}
       <div
         ref={inCanvas ? canvasScrollRef : regularScrollRef}
-        className="flex-1 overflow-y-auto px-3.5 sm:px-4 py-4 space-y-3.5 min-h-[240px] min-w-0"
+        className="flex-1 overflow-y-auto px-3.5 sm:px-4 py-4 space-y-3.5 min-h-[240px] min-w-0 bg-[var(--surface-2)]/45"
       >
         {mensajes.map((m, i) => (
           <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} min-w-0`}>
             <div
-              className={`max-w-[92%] sm:max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed min-w-0 overflow-hidden ${
+              className={`max-w-[92%] sm:max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed min-w-0 overflow-hidden shadow-sm ${
                 m.role === 'user'
-                  ? 'bg-triton-aqua text-triton-ink font-semibold rounded-br-sm shadow-md'
-                  : 'bg-slate-800/90 text-slate-200 rounded-bl-sm border border-slate-700/80 shadow-md'
+                  ? 'bg-triton-aqua text-triton-ink font-semibold rounded-br-sm'
+                  : 'bg-[var(--surface)] text-[var(--text)] rounded-bl-sm border border-[var(--border)]'
               }`}
             >
               <div className="whitespace-pre-wrap">{m.content}</div>
@@ -294,14 +292,14 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
 
       {/* Sugerencias Rápidas */}
       {mensajes.length <= 1 && (
-        <div className="px-3.5 sm:px-4 pb-2 flex flex-wrap gap-1.5">
+        <div className="quick-prompts px-3.5 sm:px-4 py-2 border-t border-[var(--border)] bg-[var(--surface)]">
           {SUGGESTIONS.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => enviar(s)}
               disabled={loading}
-              className="px-2.5 py-1 rounded-full text-[10px] bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors disabled:opacity-50 text-left"
+              className="text-left disabled:opacity-50"
             >
               {s}
             </button>
@@ -310,7 +308,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
       )}
 
       {/* Input */}
-      <div className="p-3 border-t border-slate-800 bg-slate-950/70">
+      <div className="p-3 border-t border-[var(--border)] bg-[var(--surface-2)]">
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -319,13 +317,13 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
             onKeyDown={(e) => e.key === 'Enter' && enviar()}
             placeholder="Pedí un gráfico, reporte Excel, proyecciones o Ficha 360…"
             disabled={loading}
-            className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-triton-aqua disabled:opacity-50"
+            className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--aqua)] disabled:opacity-50"
           />
           <button
             type="button"
             onClick={() => enviar()}
             disabled={loading || !input.trim()}
-            className="p-2 bg-triton-aqua hover:bg-triton-aqua-hover text-triton-ink rounded-xl transition-colors disabled:opacity-40 font-bold"
+            className="btn primary !p-2.5 shrink-0 disabled:opacity-40"
             title="Enviar consulta"
           >
             <Send className="h-4 w-4" />

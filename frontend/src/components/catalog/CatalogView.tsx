@@ -352,90 +352,52 @@ export const CatalogView: React.FC = () => {
   );
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Stitch Client & Garment Directory Header */}
-      <div className="stitch-panel p-3.5 sm:p-4 bg-triton-navy/95 border border-triton-slate/50 flex flex-wrap items-center justify-between gap-3 shadow-md">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-triton-teal/20 border border-triton-teal/40 text-triton-aqua flex items-center justify-center shrink-0">
-            <Building2 className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase text-triton-aqua">Catálogo & Directorio B2B</span>
-              <span className="stitch-telemetry-pill text-[9px] py-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Clientes & Personal
-              </span>
-            </div>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Gestión de clientes, convenios comerciales, choferes y canal de WhatsApp automático.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 font-mono-tabular text-xs text-slate-300 bg-triton-deep px-3 py-1.5 rounded-lg border border-triton-slate/40">
-          <span>{hoteles.filter(h => h.activo).length} Hoteles</span>
-          <span className="text-slate-500">•</span>
-          <span>{usuarios.length} Usuarios/Choferes</span>
-          <span className="text-slate-500">•</span>
-          <span>{items.length} Prendas</span>
-        </div>
-      </div>
-
-      {/* Top Header & Sub-Tabs */}
-      <div className="bg-triton-navy/90 p-4 sm:p-5 rounded-2xl border border-triton-slate/50 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="grid grid-cols-2 lg:flex items-center gap-1 bg-triton-deep p-1 rounded-xl border border-triton-slate/50 w-full sm:w-auto">
-            <button
-              onClick={() => setTab('hoteles')}
-              className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-                tab === 'hoteles'
-                  ? 'bg-triton-aqua text-triton-navy font-bold shadow-md shadow-triton-aqua/25'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-triton-deep'
-              }`}
-            >
-              <Building2 className="h-4 w-4 shrink-0" />
-              <span className="truncate">Hoteles ({hoteles.length})</span>
-            </button>
-            <button
-              onClick={() => setTab('personal')}
-              className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-                tab === 'personal'
-                  ? 'bg-triton-aqua text-triton-navy font-bold shadow-md shadow-triton-aqua/25'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-triton-deep'
-              }`}
-            >
-              <Users className="h-4 w-4 shrink-0" />
-              <span className="truncate">Choferes & Personal ({usuarios.length})</span>
-            </button>
-            <button
-              onClick={() => setTab('items')}
-              className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-                tab === 'items'
-                  ? 'bg-triton-aqua text-triton-navy font-bold shadow-md shadow-triton-aqua/25'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-triton-deep'
-              }`}
-            >
-              <Shirt className="h-4 w-4 shrink-0" />
-              <span className="truncate">Prendas ({items.length})</span>
-            </button>
-            <button
-              onClick={() => setTab('whatsapp_logs')}
-              className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-                tab === 'whatsapp_logs'
-                  ? 'bg-triton-aqua text-triton-navy font-bold shadow-md shadow-triton-aqua/25'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-triton-deep'
-              }`}
-            >
-              <History className="h-4 w-4 shrink-0" />
-              <span className="truncate">Historial WhatsApp</span>
-            </button>
-          </div>
+    <div className="page-stack">
+      {/* Cabecera y Pestañas Figma Make (.catalog-top + .tabs) */}
+      <div className="catalog-top">
+        <div className="tabs" role="tablist">
+          <button
+            type="button"
+            onClick={() => setTab('hoteles')}
+            className={tab === 'hoteles' ? 'active' : ''}
+          >
+            <Building2 className="h-4 w-4 shrink-0" />
+            <span>Hoteles</span>
+            <b>{hoteles.length}</b>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('personal')}
+            className={tab === 'personal' ? 'active' : ''}
+          >
+            <Users className="h-4 w-4 shrink-0" />
+            <span>Choferes &amp; Personal</span>
+            <b>{usuarios.length}</b>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('items')}
+            className={tab === 'items' ? 'active' : ''}
+          >
+            <Shirt className="h-4 w-4 shrink-0" />
+            <span>Prendas</span>
+            <b>{items.length}</b>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('whatsapp_logs')}
+            className={tab === 'whatsapp_logs' ? 'active' : ''}
+          >
+            <History className="h-4 w-4 shrink-0" />
+            <span>Historial WhatsApp</span>
+            <b>{waLogs.length}</b>
+          </button>
         </div>
 
         {/* Search & Add Action */}
-        <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-          <div className="relative flex-1 sm:flex-initial">
-            <Search className="h-4 w-4 absolute left-3 top-2.5 text-slate-400" />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <label className="small-search flex-1 sm:w-52">
+            <Search className="h-4 w-4 shrink-0" />
             <input
               type="text"
               placeholder={
@@ -449,14 +411,14 @@ export const CatalogView: React.FC = () => {
               }
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-triton-deep border border-triton-slate/50 rounded-xl pl-9 pr-3 py-2 sm:py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-triton-aqua w-full sm:w-52"
             />
-          </div>
+          </label>
 
           {tab === 'hoteles' && (
             <button
+              type="button"
               onClick={() => setAddingHotel(true)}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 bg-triton-aqua hover:bg-triton-aqua-hover text-triton-navy rounded-xl text-xs font-black transition-all shadow-md shadow-triton-aqua/25 shrink-0"
+              className="btn primary"
             >
               <Plus className="h-4 w-4" />
               <span>Nuevo Hotel</span>
@@ -465,8 +427,9 @@ export const CatalogView: React.FC = () => {
 
           {tab === 'personal' && (
             <button
+              type="button"
               onClick={() => setAddingUsuario(true)}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 bg-triton-aqua hover:bg-triton-aqua-hover text-triton-navy rounded-xl text-xs font-black transition-all shadow-md shadow-triton-aqua/25 shrink-0"
+              className="btn primary"
             >
               <Plus className="h-4 w-4" />
               <span>Nuevo Personal</span>
@@ -475,8 +438,9 @@ export const CatalogView: React.FC = () => {
 
           {tab === 'items' && (
             <button
+              type="button"
               onClick={() => setAddingItem(true)}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 bg-triton-aqua hover:bg-triton-aqua-hover text-triton-navy rounded-xl text-xs font-black transition-all shadow-md shadow-triton-aqua/25 shrink-0"
+              className="btn primary"
             >
               <Plus className="h-4 w-4" />
               <span>Nueva Prenda</span>
@@ -484,15 +448,16 @@ export const CatalogView: React.FC = () => {
           )}
 
           <button
+            type="button"
             onClick={() => {
               loadCatalogs();
               if (tab === 'whatsapp_logs') loadWhatsAppLogs();
             }}
             disabled={loading || loadingLogs}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 bg-triton-deep hover:bg-slate-700 text-slate-200 border border-triton-slate/50 rounded-xl text-xs font-bold transition-all shrink-0"
+            className="btn secondary"
             title="Recargar datos del catálogo y servidor"
           >
-            <RefreshCw className={`h-4 w-4 ${loading || loadingLogs ? 'animate-spin text-triton-aqua' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${loading || loadingLogs ? 'animate-spin' : ''}`} />
             <span>Refrescar</span>
           </button>
         </div>
@@ -669,228 +634,215 @@ export const CatalogView: React.FC = () => {
 
       {/* WhatsApp Gateway Status Bar */}
       {(tab === 'hoteles' || tab === 'personal' || tab === 'whatsapp_logs') && waStatus && (
-        <div className="bg-triton-navy/95 border border-triton-slate/50 rounded-2xl p-3 sm:p-4 shadow-lg flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="card p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
             <span className={`w-2.5 h-2.5 rounded-full ${waStatus.habilitado ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
-            <span className="font-bold text-white flex items-center gap-1.5">
-              <MessageSquare className="w-4 h-4 text-emerald-400" />
+            <span className="font-bold text-[var(--text)] flex items-center gap-1.5">
+              <MessageSquare className="w-4 h-4 text-[var(--green)]" />
               Notificaciones WhatsApp (Evolution API)
             </span>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${waStatus.habilitado ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-slate-800 text-slate-400'}`}>
+            <span className={`status ${waStatus.habilitado ? 'green' : 'gray'}`}>
               {waStatus.habilitado ? 'Canal Activo' : 'Simulación'}
             </span>
           </div>
-          <div className="flex items-center gap-3 sm:gap-5 text-slate-300 text-[11px] font-mono">
-            <span>Enviados (24h): <b className="text-emerald-400 font-bold">{waStatus.mensajes_enviados_24h}</b></span>
-            <span>Recibidos (24h): <b className="text-triton-aqua font-bold">{waStatus.mensajes_recibidos_24h}</b></span>
+          <div className="flex items-center gap-3 sm:gap-5 text-[var(--muted)] text-xs font-mono-tabular">
+            <span>Enviados (24h): <b className="text-[var(--green)] font-bold">{waStatus.mensajes_enviados_24h}</b></span>
+            <span>Recibidos (24h): <b className="text-[var(--aqua)] font-bold">{waStatus.mensajes_recibidos_24h}</b></span>
             {waStatus.fallidos_24h > 0 && (
-              <span className="text-rose-400 font-bold">Fallidos: {waStatus.fallidos_24h}</span>
+              <span className="text-[var(--red)] font-bold">Fallidos: {waStatus.fallidos_24h}</span>
             )}
           </div>
           <button
             type="button"
             onClick={() => setConnectModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 rounded-xl font-bold text-xs transition-all shadow-sm"
+            className="btn secondary"
           >
-            <QrCode className="w-3.5 h-3.5 text-emerald-400" />
+            <QrCode className="w-3.5 h-3.5 text-[var(--green)]" />
             <span>Conectar WhatsApp del Lavadero</span>
           </button>
         </div>
       )}
 
-      {/* Catalog Content: Mobile Cards + Desktop Table */}
-      <div className="bg-triton-navy/90 rounded-2xl border border-triton-slate/50 overflow-hidden shadow-xl">
-        {tab === 'hoteles' && (
-          <>
-            {/* Mobile Cards for Hoteles */}
-            <div className="md:hidden divide-y divide-slate-800">
-              {loading ? (
-                <div className="px-4 py-8 text-center text-xs text-slate-500">Cargando catálogo...</div>
-              ) : (
-                filteredHoteles.map((hotel) => (
-                  <div key={hotel.id} className="p-3.5 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-slate-500 font-mono">#{hotel.id}</span>
-                        <span className="text-sm font-bold text-slate-100 truncate">{hotel.nombre}</span>
-                      </div>
-                      <div className="mt-1 flex items-center gap-2 flex-wrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                            hotel.activo
-                              ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-                              : 'bg-triton-deep text-slate-400 border-triton-slate/60'
-                          }`}
-                        >
-                          {hotel.activo ? 'Activo' : 'Inactivo'}
-                        </span>
-                        {hotel.telefono_whatsapp && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-950/60 text-emerald-300 border border-emerald-800/50">
-                            <MessageSquare className="w-2.5 h-2.5 text-emerald-400" />
-                            {hotel.telefono_whatsapp}
-                          </span>
-                        )}
-                      </div>
+      {/* Hoteles: Mobile Cards + Desktop Figma Make Client Grid (.client-grid) */}
+      {tab === 'hoteles' && (
+        <>
+          <div className="md:hidden card divide-y divide-[var(--border)] overflow-hidden">
+            {loading ? (
+              <div className="px-4 py-8 text-center text-xs text-[var(--muted)]">Cargando catálogo...</div>
+            ) : (
+              filteredHoteles.map((hotel) => (
+                <div key={hotel.id} className="p-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-[var(--muted)] font-mono">#{hotel.id}</span>
+                      <span className="text-sm font-bold text-[var(--text)] truncate">{hotel.nombre}</span>
                     </div>
-                    <button
-                      onClick={() => handleToggleHotel(hotel)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
-                        hotel.activo
-                          ? 'bg-rose-950/60 active:bg-rose-900 text-rose-300 border border-rose-800'
-                          : 'bg-emerald-950/60 active:bg-emerald-900 text-emerald-300 border border-emerald-800'
-                      }`}
-                    >
-                      {hotel.activo ? 'Desactivar' : 'Activar'}
-                    </button>
+                    <div className="mt-1 flex items-center gap-2 flex-wrap">
+                      <span className={`status ${hotel.activo ? 'green' : 'gray'}`}>
+                        {hotel.activo ? 'Activo' : 'Inactivo'}
+                      </span>
+                      {hotel.telefono_whatsapp && (
+                        <span className="status blue font-mono">
+                          <MessageSquare className="w-3 h-3" />
+                          {hotel.telefono_whatsapp}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                ))
-              )}
-            </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleHotel(hotel)}
+                    className={`btn ${hotel.activo ? 'danger' : 'secondary'}`}
+                  >
+                    {hotel.activo ? 'Desactivar' : 'Activar'}
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
 
-            {/* Desktop Table for Hoteles */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-triton-deep text-slate-400 uppercase tracking-wider font-semibold border-b border-triton-slate/50">
-                  <tr>
-                    <th className="px-4 py-3">ID</th>
-                    <th className="px-4 py-3">Nombre del Hotel</th>
-                    <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3">WhatsApp Notificaciones</th>
-                    <th className="px-4 py-3 text-right">Acción</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
-                        Cargando catálogo...
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredHoteles.map((hotel) => (
-                      <tr key={hotel.id} className="hover:bg-triton-deep/60 transition-colors">
-                        <td className="px-4 py-3 text-slate-500 font-mono">#{hotel.id}</td>
-                        <td className="px-4 py-3 font-semibold text-slate-200">{hotel.nombre}</td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                              hotel.activo
-                                ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-                                : 'bg-triton-deep text-slate-400 border-triton-slate/60'
-                            }`}
-                          >
-                            {hotel.activo ? 'Activo' : 'Inactivo'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          {editingHotelId === hotel.id ? (
-                            <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="hidden md:grid client-grid">
+            {loading ? (
+              <div className="col-span-3 card p-8 text-center text-xs text-[var(--muted)]">
+                Cargando catálogo...
+              </div>
+            ) : (
+              filteredHoteles.map((hotel, idx) => {
+                const initials = hotel.nombre
+                  .split(' ')
+                  .map((w) => w[0])
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase();
+                return (
+                  <article key={hotel.id} className="card client-card">
+                    <div>
+                      <div className="client-top">
+                        <div className={`client-logo c${idx % 6}`}>{initials || 'HT'}</div>
+                        <span className="text-[11px] font-mono text-[var(--muted)]">#{hotel.id}</span>
+                      </div>
+                      <h3 className="text-sm font-bold text-[var(--text)] mt-3">{hotel.nombre}</h3>
+                      <p className="text-xs text-[var(--muted)] mt-0.5">Cliente Hotel B2B</p>
+
+                      <div className="client-info">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1.5">
+                          WhatsApp Notificaciones
+                        </span>
+                        {editingHotelId === hotel.id ? (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <input
+                              type="text"
+                              placeholder="Ej: 3514567890"
+                              value={editHotelPhone}
+                              onChange={(e) => setEditHotelPhone(e.target.value)}
+                              className="bg-[var(--surface)] border border-[var(--border)] rounded px-2 py-1 text-xs w-28"
+                              autoFocus
+                            />
+                            <label className="flex items-center gap-1 text-[11px] cursor-pointer">
                               <input
-                                type="text"
-                                placeholder="Ej: 3514567890"
-                                value={editHotelPhone}
-                                onChange={(e) => setEditHotelPhone(e.target.value)}
-                                className="bg-triton-deep border border-triton-slate/60 rounded px-2 py-1 text-xs text-white w-32 focus:border-triton-aqua"
-                                autoFocus
+                                type="checkbox"
+                                checked={editHotelWhatsAppActivo}
+                                onChange={(e) => setEditHotelWhatsAppActivo(e.target.checked)}
                               />
-                              <label className="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={editHotelWhatsAppActivo}
-                                  onChange={(e) => setEditHotelWhatsAppActivo(e.target.checked)}
-                                  className="rounded border-triton-slate/60"
-                                />
-                                <span>Activo</span>
-                              </label>
-                              <button
-                                onClick={() => handleSaveHotelWhatsApp(hotel.id)}
-                                className="p-1 bg-emerald-950 text-emerald-400 border border-emerald-800 rounded hover:bg-emerald-900"
-                                title="Guardar"
-                              >
-                                <Check className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => setEditingHotelId(null)}
-                                className="p-1 bg-slate-800 text-slate-400 rounded hover:bg-slate-700"
-                                title="Cancelar"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              {hotel.telefono_whatsapp ? (
-                                <>
-                                  <span className="font-mono text-[11px] text-emerald-300 flex items-center gap-1">
-                                    <MessageSquare className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                    {hotel.telefono_whatsapp}
-                                  </span>
-                                  <span
-                                    className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                                      hotel.whatsapp_activo !== false
-                                        ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
-                                        : 'bg-amber-950/80 text-amber-400 border border-amber-800/60'
-                                    }`}
-                                  >
+                              <span>Activo</span>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveHotelWhatsApp(hotel.id)}
+                              className="p-1 bg-emerald-950 text-emerald-400 border border-emerald-800 rounded"
+                              title="Guardar"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingHotelId(null)}
+                              className="p-1 bg-[var(--surface-3)] text-[var(--muted)] rounded"
+                              title="Cancelar"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            {hotel.telefono_whatsapp ? (
+                              <>
+                                <span className="font-mono text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
+                                  <MessageSquare className="w-3.5 h-3.5 text-[var(--green)] shrink-0" />
+                                  {hotel.telefono_whatsapp}
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  <span className={`status ${hotel.whatsapp_activo !== false ? 'green' : 'amber'}`}>
                                     {hotel.whatsapp_activo !== false ? 'Auto' : 'Pausado'}
                                   </span>
                                   <button
+                                    type="button"
                                     onClick={() => {
                                       setEditingHotelId(hotel.id);
                                       setEditHotelPhone(hotel.telefono_whatsapp || '');
                                       setEditHotelWhatsAppActivo(hotel.whatsapp_activo !== false);
                                     }}
-                                    className="p-1 text-slate-400 hover:text-white rounded hover:bg-triton-deep"
+                                    className="p-1 text-[var(--muted)] hover:text-[var(--text)] rounded"
                                     title="Editar número"
                                   >
-                                    <Edit2 className="w-3 h-3" />
+                                    <Edit2 className="w-3.5 h-3.5" />
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={() => handleTestWhatsApp(hotel)}
                                     disabled={sendingTestHotelId === hotel.id}
-                                    className="flex items-center gap-1 px-1.5 py-0.5 bg-brand-950 text-brand-300 border border-brand-800 rounded text-[10px] font-bold hover:bg-brand-900"
+                                    className="px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[10px] font-bold flex items-center gap-1 hover:border-[var(--aqua)]"
                                     title="Enviar WhatsApp de prueba"
                                   >
                                     <Send className="w-2.5 h-2.5" />
                                     <span>{sendingTestHotelId === hotel.id ? '...' : 'Test'}</span>
                                   </button>
-                                </>
-                              ) : (
-                                <button
-                                  onClick={() => {
-                                    setEditingHotelId(hotel.id);
-                                    setEditHotelPhone('');
-                                    setEditHotelWhatsAppActivo(true);
-                                  }}
-                                  className="text-[11px] text-slate-400 hover:text-triton-aqua flex items-center gap-1 border border-dashed border-slate-700 px-2 py-0.5 rounded transition-colors"
-                                >
-                                  <Plus className="w-3 h-3" />
-                                  <span>Configurar WhatsApp</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={() => handleToggleHotel(hotel)}
-                            className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                              hotel.activo
-                                ? 'bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800'
-                                : 'bg-emerald-950/60 hover:bg-emerald-900 text-emerald-300 border border-emerald-800'
-                            }`}
-                          >
-                            {hotel.activo ? 'Desactivar' : 'Activar'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
+                                </div>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingHotelId(hotel.id);
+                                  setEditHotelPhone('');
+                                  setEditHotelWhatsAppActivo(true);
+                                }}
+                                className="text-xs text-[var(--muted)] hover:text-[var(--aqua)] flex items-center gap-1 border border-dashed border-[var(--border)] px-2.5 py-1 rounded-lg transition-colors"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>Configurar WhatsApp</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="client-foot pt-2 border-t border-[var(--border)]">
+                      <span className={`status ${hotel.activo ? 'green' : 'gray'}`}>
+                        <i className={hotel.activo ? 'pulse' : ''} />
+                        {hotel.activo ? 'Activo' : 'Inactivo'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleHotel(hotel)}
+                        className={`btn ${hotel.activo ? 'danger' : 'secondary'}`}
+                      >
+                        {hotel.activo ? 'Desactivar' : 'Activar'}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Catalog Content: Personal, Prendas y Logs en .card.table-card */}
+      {tab !== 'hoteles' && (
+      <div className="card table-card garments-table">
 
         {/* Tab Choferes & Personal */}
         {tab === 'personal' && (
@@ -1440,6 +1392,7 @@ export const CatalogView: React.FC = () => {
           </>
         )}
       </div>
+      )}
 
       {/* Modal de Conexión de WhatsApp del Lavadero (Escaneo QR) */}
       {connectModalOpen && (

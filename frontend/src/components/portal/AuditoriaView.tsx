@@ -423,109 +423,68 @@ export const AuditoriaView: React.FC = () => {
     : 0;
 
   return (
-    <div className="space-y-4 sm:space-y-5 animate-fade-in">
-      {/* Stitch Telemetry & Live Status Stream Bar */}
-      <div className="w-full stitch-panel p-3 bg-triton-navy/95 border border-triton-slate/50 flex flex-wrap items-center justify-between gap-3 shadow-md">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="stitch-telemetry-pill">
-            <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-            <span>Auditoría de Planta</span>
-          </div>
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-triton-deep text-[11px] text-slate-300 border border-triton-slate/40">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>Balanza Dinámica #3 Conectada</span>
+    <div className="page-stack animate-fade-in">
+      {/* Barra Superior de Escaneo y Telemetría (.scanbar Figma Make) */}
+      <div className="scanbar">
+        <div className="flex flex-wrap items-center gap-3">
+          <form onSubmit={handleBuscarQR} className="scan-input">
+            <QrCode className="w-4 h-4 shrink-0" />
+            <input
+              type="text"
+              placeholder="Escanear QR o N° Remito..."
+              value={qrCodeInput}
+              onChange={(e) => setQrCodeInput(e.target.value)}
+            />
+            <button type="submit" disabled={scanning}>
+              {scanning ? '...' : 'Buscar'}
+            </button>
+          </form>
+
+          <div className="scan-meta">
+            <span className="status blue">
+              <i className="pulse" />
+              Balanza Dinámica #3 Conectada
+            </span>
+            <span className="text-xs text-[#9cb9c4]">Turno Tarde &bull; Control Cruzado</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="inline-flex p-1 rounded-xl bg-triton-deep border border-triton-slate/50 text-[11px] font-semibold">
-            <span className="px-2.5 py-0.5 rounded-lg text-slate-300">Turno M</span>
-            <span className="px-2.5 py-0.5 rounded-lg bg-triton-teal text-white shadow-sm font-bold">Turno Tarde</span>
-            <span className="px-2.5 py-0.5 rounded-lg text-slate-300">Turno Noche</span>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => abrirCargarRemitoModal()}
+          className="btn primary"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Cargar Remito en Papel</span>
+        </button>
       </div>
 
-      {/* 1. Encabezado & Acciones Principales */}
-      <div className="bg-triton-navy/95 border border-triton-slate/50 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <ClipboardCheck className="w-5 h-5 sm:w-6 sm:h-6 text-triton-aqua shrink-0" />
-              <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight">
-                Auditoría y Gestión de Remitos por Hotel
-              </h1>
-            </div>
-            <p className="text-xs text-slate-400 mt-1">
-              Control cruzado de remitos (en papel o digital) vs. prendas procesadas en lavadero, con historial y búsqueda.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Botón Principal: Cargar Remito en Papel */}
-            <button
-              type="button"
-              onClick={() => abrirCargarRemitoModal()}
-              className="px-4 py-2 bg-gradient-to-r from-triton-teal to-triton-aqua hover:from-triton-teal-light hover:to-triton-aqua-hover text-triton-navy text-xs font-black rounded-xl shadow-lg shadow-triton-aqua/20 flex items-center gap-2 transition-all hover:scale-[1.02] shrink-0"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>Cargar Remito en Papel</span>
-            </button>
-
-            {/* Lector de QR / Búsqueda Directa */}
-            <form onSubmit={handleBuscarQR} className="flex items-center gap-1.5 flex-1 sm:flex-initial">
-              <div className="relative flex-1 sm:w-64">
-                <QrCode className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Escanear QR o N° Remito..."
-                  value={qrCodeInput}
-                  onChange={(e) => setQrCodeInput(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-triton-deep border border-triton-slate/50 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-triton-aqua font-mono"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={scanning}
-                className="px-3 py-2 bg-triton-aqua hover:bg-triton-aqua-hover disabled:opacity-40 text-triton-navy text-xs font-black rounded-xl shadow-md shadow-triton-aqua/20 flex items-center gap-1 transition-all shrink-0"
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Buscar</span>
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {/* Pestañas de Vista: Auditoría de Prendas vs Historial de Remitos */}
-        <div className="flex items-center gap-2 border-t border-triton-slate/50/60 pt-3">
+      {/* Toolbar de Vistas: Auditoría de Prendas vs Historial de Remitos */}
+      <div className="toolbar">
+        <div className="segmented" role="tablist" aria-label="Vistas de auditoría">
           <button
             type="button"
             onClick={() => setVistaActiva('auditoria')}
-            className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all ${
-              vistaActiva === 'auditoria'
-                ? 'bg-triton-aqua text-triton-navy shadow-md shadow-triton-aqua/25'
-                : 'bg-triton-deep text-slate-400 hover:text-slate-200 border border-triton-slate/50'
-            }`}
+            className={`flex items-center gap-1.5 ${vistaActiva === 'auditoria' ? 'active' : ''}`}
           >
-            <ClipboardCheck className="w-4 h-4" />
+            <ClipboardCheck className="w-3.5 h-3.5" />
             <span>Auditoría de Prendas</span>
           </button>
 
           <button
             type="button"
             onClick={() => setVistaActiva('historial')}
-            className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all ${
-              vistaActiva === 'historial'
-                ? 'bg-triton-aqua text-triton-navy shadow-md shadow-triton-aqua/25'
-                : 'bg-triton-deep text-slate-400 hover:text-slate-200 border border-triton-slate/50'
-            }`}
+            className={`flex items-center gap-1.5 ${vistaActiva === 'historial' ? 'active' : ''}`}
           >
-            <History className="w-4 h-4" />
-            <span>Historial de Remitos</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-triton-navy/60 font-mono font-bold">
-              {remitos.length}
-            </span>
+            <History className="w-3.5 h-3.5" />
+            <span>Historial de Remitos ({remitos.length})</span>
           </button>
+        </div>
+
+        <div className="toolbar-right">
+          <span className="text-xs text-[var(--muted)]">
+            Control cruzado de remitos (en papel o digital) vs. prendas procesadas en lavadero.
+          </span>
         </div>
       </div>
 
@@ -542,107 +501,139 @@ export const AuditoriaView: React.FC = () => {
         </div>
       )}
 
-      {/* Detalle de Remito QR Escaneado */}
+      {/* Tarjeta de Remito QR Escaneado (.card.dispatch-card Figma Make) */}
       {scannedEnvio && (
-        <div className="bg-brand-950/70 border border-brand-700/60 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col md:flex-row items-start justify-between gap-4 animate-fadeIn">
-          <div className="space-y-1.5 w-full">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] bg-brand-600 text-white font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                Remito Verificado
+        <article className="card dispatch-card animate-fadeIn">
+          <div className="dispatch-main">
+            <div className="dispatch-icon">
+              <QrCode className="w-6 h-6" />
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] block">
+                REMITO VERIFICADO
               </span>
-              <span className="font-mono text-xs font-bold text-brand-300">{scannedEnvio.codigo_qr}</span>
-            </div>
-            <h3 className="text-base sm:text-lg font-black text-white">
-              Hotel: {scannedEnvio.hotel?.nombre || `Hotel #${scannedEnvio.hotel_id}`}
-            </h3>
-            <p className="text-xs text-slate-400">
-              Fecha de remito: {new Date(scannedEnvio.fecha).toLocaleDateString('es-AR')}
-            </p>
-
-            <div className="pt-2">
-              <p className="text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-2">
-                Prendas declaradas por el hotel:
+              <h2 className="text-lg font-black font-mono text-[var(--text)] mt-0.5">
+                {scannedEnvio.codigo_qr}
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Fecha: {new Date(scannedEnvio.fecha).toLocaleDateString('es-AR')}
               </p>
-              <div className="flex flex-wrap gap-2">
-                {scannedEnvio.detalles && scannedEnvio.detalles.length > 0 ? (
-                  scannedEnvio.detalles.map((d) => (
-                    <div
-                      key={d.id}
-                      className="bg-triton-deep border border-triton-slate/50 px-2.5 py-1 rounded-lg text-xs"
-                    >
-                      <span className="text-slate-300">{d.item?.nombre}: </span>
-                      <span className="font-bold text-brand-300">{d.cantidad_declarada} u.</span>
-                    </div>
-                  ))
-                ) : (
-                  <span className="text-xs text-slate-500">Sin prendas especificadas</span>
-                )}
-              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 w-full md:w-auto justify-end">
-            <button
-              onClick={() => setRemitoParaImprimir(scannedEnvio)}
-              className="flex-1 md:flex-initial justify-center flex items-center gap-1.5 px-3 py-2 sm:py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/30 transition-all"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Imprimir Remito</span>
-            </button>
-            <button
-              onClick={() => setScannedEnvio(null)}
-              className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-triton-deep"
-            >
-              <X className="w-5 h-5" />
-            </button>
+          <div className="dispatch-hotel">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] block">
+              HOTEL VERIFICADO
+            </span>
+            <strong className="text-sm font-bold text-[var(--text)] block mt-1">
+              {scannedEnvio.hotel?.nombre || `Hotel #${scannedEnvio.hotel_id}`}
+            </strong>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {scannedEnvio.detalles && scannedEnvio.detalles.length > 0 ? (
+                scannedEnvio.detalles.map((d) => (
+                  <span
+                    key={d.id}
+                    className="px-2 py-0.5 rounded-md bg-[var(--surface-2)] border border-[var(--border)] text-[11px]"
+                  >
+                    {d.item?.nombre}: <strong className="text-[var(--aqua)]">{d.cantidad_declarada} u.</strong>
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs text-[var(--muted)]">Sin prendas especificadas</span>
+              )}
+            </div>
           </div>
-        </div>
+
+          <div className="weight flex flex-col gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+              ACCIONES DEL REMITO
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setRemitoParaImprimir(scannedEnvio)}
+                className="btn primary"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Imprimir Remito</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setScannedEnvio(null)}
+                className="icon-btn"
+                aria-label="Cerrar remito escaneado"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </article>
       )}
 
       {/* SECCIÓN 1: VISTA DE AUDITORÍA Y CRUCE DE PRENDAS */}
       {vistaActiva === 'auditoria' && (
         <>
-          {/* 2. Tarjetas de Resumen Global (4 KPIs) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
-            <div className="bg-triton-navy/90 p-3.5 sm:p-4 rounded-xl border border-emerald-800/60 bg-emerald-950/15 shadow-lg">
-              <div className="flex items-center justify-between text-emerald-400 mb-1">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Coincidencias</span>
-                <CheckCircle className="w-4 h-4" />
+          {/* 2. Tarjetas de Resumen Global (4 KPIs estilo Figma Make) */}
+          <div className="kpi-grid">
+            <article className="card p-4">
+              <div className="kpi-top">
+                <span>Coincidencias</span>
+                <CheckCircle className="w-4 h-4 text-[var(--green)]" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-white">{totalOK}</p>
-              <p className="text-[10px] text-slate-400">Prendas exactas (OK)</p>
-            </div>
+              <div className="kpi-value">
+                <strong>{totalOK}</strong>
+                <small>OK</small>
+              </div>
+              <div className="kpi-foot">
+                <span className="status green">Prendas exactas (OK)</span>
+              </div>
+            </article>
 
-            <div className="bg-triton-navy/90 p-3.5 sm:p-4 rounded-xl border border-rose-800/60 bg-rose-950/15 shadow-lg">
-              <div className="flex items-center justify-between text-rose-400 mb-1">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Faltantes</span>
-                <AlertOctagon className="w-4 h-4" />
+            <article className="card p-4">
+              <div className="kpi-top">
+                <span>Faltantes</span>
+                <AlertOctagon className="w-4 h-4 text-[var(--red)]" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-rose-400">{totalFaltantes}</p>
-              <p className="text-[10px] text-slate-400">Prendas de menos</p>
-            </div>
+              <div className="kpi-value">
+                <strong style={{ color: 'var(--red)' }}>{totalFaltantes}</strong>
+                <small>ítems</small>
+              </div>
+              <div className="kpi-foot">
+                <span className="status red">Prendas de menos</span>
+              </div>
+            </article>
 
-            <div className="bg-triton-navy/90 p-3.5 sm:p-4 rounded-xl border border-amber-800/60 bg-amber-950/15 shadow-lg">
-              <div className="flex items-center justify-between text-amber-400 mb-1">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Sobrantes</span>
-                <AlertTriangle className="w-4 h-4" />
+            <article className="card p-4">
+              <div className="kpi-top">
+                <span>Sobrantes</span>
+                <AlertTriangle className="w-4 h-4 text-[var(--amber)]" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-amber-400">{totalSobrantes}</p>
-              <p className="text-[10px] text-slate-400">Prendas contadas de más</p>
-            </div>
+              <div className="kpi-value">
+                <strong style={{ color: 'var(--amber)' }}>{totalSobrantes}</strong>
+                <small>ítems</small>
+              </div>
+              <div className="kpi-foot">
+                <span className="status amber">Prendas contadas de más</span>
+              </div>
+            </article>
 
-            <div className="bg-triton-navy/90 p-3.5 sm:p-4 rounded-xl border border-brand-800/60 bg-brand-950/15 shadow-lg">
-              <div className="flex items-center justify-between text-triton-aqua mb-1">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Pendientes</span>
-                <Clock className="w-4 h-4" />
+            <article className="card p-4">
+              <div className="kpi-top">
+                <span>Pendientes</span>
+                <Clock className="w-4 h-4 text-[var(--blue)]" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-brand-300">{totalPendientes}</p>
-              <p className="text-[10px] text-slate-400">En proceso de lavado</p>
-            </div>
+              <div className="kpi-value">
+                <strong style={{ color: 'var(--blue)' }}>{totalPendientes}</strong>
+                <small>ítems</small>
+              </div>
+              <div className="kpi-foot">
+                <span className="status blue">En proceso de lavado</span>
+              </div>
+            </article>
           </div>
 
           {/* 3. Barra de Controles y Selector de Pestañas por Hotel */}
-          <div className="bg-triton-navy/90 p-3.5 sm:p-4 rounded-2xl border border-triton-slate/50 shadow-xl space-y-3">
+          <div className="card p-4 space-y-3">
             {/* Controles de Filtros Superiores */}
             <div className="flex flex-col sm:flex-row flex-wrap sm:items-center justify-between gap-3">
               <div className="grid grid-cols-2 sm:flex flex-wrap items-center gap-2 sm:gap-2.5">
@@ -810,10 +801,10 @@ export const AuditoriaView: React.FC = () => {
             return (
               <div
                 key={group.hotel_id}
-                className={`rounded-2xl border transition-all duration-200 overflow-hidden shadow-xl ${
+                className={`card audit-card transition-all duration-200 ${
                   isExpanded
-                    ? 'bg-triton-navy border-brand-500/50 shadow-black/30'
-                    : 'bg-triton-navy/80 border-triton-slate/50 hover:border-slate-500'
+                    ? '!border-[var(--aqua)]/50'
+                    : ''
                 }`}
               >
                 {/* Cabecera del Hotel (Encuadre independiente) */}
@@ -1366,10 +1357,10 @@ export const AuditoriaView: React.FC = () => {
                 return (
                   <div
                     key={group.hotel_id}
-                    className={`rounded-2xl border transition-all duration-200 overflow-hidden shadow-xl ${
+                    className={`card history-card transition-all duration-200 ${
                       isExpanded
-                        ? 'bg-triton-navy border-brand-500/50 shadow-black/30'
-                        : 'bg-triton-navy/80 border-triton-slate/50 hover:border-slate-500'
+                        ? '!border-[var(--aqua)]/50'
+                        : ''
                     }`}
                   >
                     {/* Cabecera del Hotel */}

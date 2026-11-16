@@ -5,7 +5,6 @@ import {
   DollarSign,
   Package,
   RotateCcw,
-  Calendar,
   RefreshCw,
   Building2,
   PieChart as PieChartIcon,
@@ -14,6 +13,10 @@ import {
   Search,
   Download,
   Sparkles,
+  Factory,
+  Shirt,
+  Scale,
+  ArrowRight,
 } from 'lucide-react';
 import {
   BarChart,
@@ -36,19 +39,17 @@ import { formatCurrency, formatNumber, formatPercent } from '../../utils/formatt
 import { getDateRange, formatDateDisplay, getTodayDateString } from '../../utils/date';
 import { AlertasPanel } from './AlertasPanel';
 
-const COLORS = ['#0c8fe9', '#38bdf8', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#64748b'];
+const COLORS = ['#48c0b0', '#2589c7', '#5bb8fe', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#64748b'];
 
-// Badge de variacion: muestra %Δ con flecha verde/roja.
+// Badge de variación: muestra %Δ con flecha verde/roja.
 const DeltaBadge: React.FC<{ delta: number | null; invert?: boolean; label?: string }> = ({ delta, invert, label }) => {
-  if (delta == null || !isFinite(delta)) return <span className="text-[10px] text-slate-500">sin comparación</span>;
+  if (delta == null || !isFinite(delta)) return <span className="text-[11px] text-[var(--muted)]">sin comparación</span>;
   const up = delta >= 0;
   const good = invert ? !up : up;
   const Icon = up ? TrendingUp : TrendingDown;
   return (
     <span
-      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-        good ? 'bg-emerald-950 text-emerald-300' : 'bg-rose-950 text-rose-300'
-      }`}
+      className={`status ${good ? 'green' : 'red'}`}
       title={label}
     >
       <Icon className="h-3 w-3" />
@@ -58,25 +59,31 @@ const DeltaBadge: React.FC<{ delta: number | null; invert?: boolean; label?: str
   );
 };
 
-// Mini sparkline decorativo de telemetría marítima Stitch
-const StitchSparkline: React.FC<{ color?: string }> = ({ color = '#006398' }) => (
-  <div className="h-7 w-full mt-2 overflow-hidden opacity-60">
-    <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 24">
-      <path
-        d="M0,18 Q15,8 30,13 T60,7 T85,11 T100,4"
+// Sparkline inferior estilo Figma Make
+const Sparkline: React.FC<{ color?: string; values?: string }> = ({
+  color = '#48c0b0',
+  values = '0,28 20,20 40,23 60,10 80,16 100,4',
+}) => {
+  const gradId = `sp-${color.replace('#', '')}`;
+  return (
+    <svg className="sparkline" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={color} stopOpacity=".35" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={`0,34 ${values} 100,34`} fill={`url(#${gradId})`} />
+      <polyline
+        points={values}
         fill="none"
         stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M0,18 Q15,8 30,13 T60,7 T85,11 T100,4 L100,24 L0,24 Z"
-        fill={color}
-        fillOpacity="0.15"
+        strokeWidth="2.2"
+        vectorEffect="non-scaling-stroke"
       />
     </svg>
-  </div>
-);
+  );
+};
 
 export const DashboardView: React.FC = () => {
   const [period, setPeriod] = useState<PeriodOption>('month');
@@ -150,7 +157,7 @@ export const DashboardView: React.FC = () => {
   // Variaciones respecto al periodo anterior (para KPI cards)
   const ctx = useMemo(() => {
     if (!comparacion) return null;
-    const deltas = {
+    return {
       cantidad_total: comparacion.cantidad_total_anterior
         ? ((comparacion.cantidad_total_actual - comparacion.cantidad_total_anterior) / comparacion.cantidad_total_anterior) * 100
         : null,
@@ -164,7 +171,6 @@ export const DashboardView: React.FC = () => {
         ? ((comparacion.cantidad_relavado_actual - comparacion.cantidad_relavado_anterior) / comparacion.cantidad_total_anterior) * 100
         : null,
     };
-    return deltas;
   }, [comparacion]);
 
   // Breakdown by item for Pie Chart
@@ -194,15 +200,11 @@ export const DashboardView: React.FC = () => {
   const selHotel = hotelFilter === '' ? undefined : hoteles.find((h) => h.id === hotelFilter);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Top Filter Bar */}
-      <div className="bg-triton-deep/40 p-3.5 sm:p-4 rounded-2xl border border-triton-slate/50 flex flex-col md:flex-row flex-wrap md:items-center justify-between gap-3 sm:gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
-          <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-triton-aqua shrink-0" />
-            <span className="text-xs sm:text-sm font-semibold text-slate-200">Período de Análisis:</span>
-          </div>
-          <div className="flex items-center gap-1 bg-triton-navy p-1 rounded-xl border border-triton-slate/50 overflow-x-auto no-scrollbar max-w-full">
+    <div className="page-stack">
+      {/* Toolbar Superior Figma Make */}
+      <div className="toolbar">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="segmented" role="group" aria-label="Período de Análisis">
             {(
               [
                 { id: 'today', label: 'Hoy' },
@@ -214,43 +216,39 @@ export const DashboardView: React.FC = () => {
             ).map((opt) => (
               <button
                 key={opt.id}
+                type="button"
                 onClick={() => setPeriod(opt.id)}
-                className={`px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold transition-all shrink-0 ${
-                  period === opt.id
-                    ? 'bg-triton-teal text-white shadow-sm'
-                    : 'text-slate-300 hover:text-white hover:bg-triton-deep'
-                }`}
+                className={period === opt.id ? 'active' : ''}
               >
                 {opt.label}
               </button>
             ))}
           </div>
+
+          {period === 'custom' && (
+            <div className="flex items-center gap-2 text-xs">
+              <input
+                type="date"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                className="h-9 rounded-lg px-2.5 text-xs border border-[var(--border)] bg-[var(--surface)]"
+              />
+              <span className="text-[var(--muted)]">hasta</span>
+              <input
+                type="date"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                className="h-9 rounded-lg px-2.5 text-xs border border-[var(--border)] bg-[var(--surface)]"
+              />
+            </div>
+          )}
         </div>
 
-        {period === 'custom' && (
-          <div className="flex items-center gap-2 text-xs w-full sm:w-auto">
-            <input
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="flex-1 sm:flex-initial bg-triton-navy border border-triton-slate/50 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-triton-aqua"
-            />
-            <span className="text-slate-400">hasta</span>
-            <input
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="flex-1 sm:flex-initial bg-triton-navy border border-triton-slate/50 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-triton-aqua"
-            />
-          </div>
-        )}
-
-        {/* Filtros por hotel y prenda */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:flex items-center gap-2 text-xs w-full md:w-auto">
+        <div className="toolbar-right">
           <select
             value={hotelFilter}
             onChange={(e) => setHotelFilter(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
-            className="bg-triton-navy border border-triton-slate/50 rounded-lg px-2.5 py-2 sm:py-1.5 text-slate-200 focus:outline-none focus:border-triton-aqua w-full md:w-auto"
+            aria-label="Filtrar por hotel"
           >
             <option value="">Todos los hoteles</option>
             {hoteles.map((h) => (
@@ -260,26 +258,26 @@ export const DashboardView: React.FC = () => {
           <select
             value={itemFilter}
             onChange={(e) => setItemFilter(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
-            className="bg-triton-navy border border-triton-slate/50 rounded-lg px-2.5 py-2 sm:py-1.5 text-slate-200 focus:outline-none focus:border-triton-aqua w-full md:w-auto"
+            aria-label="Filtrar por prenda"
           >
             <option value="">Todas las prendas</option>
             {items.map((i) => (
               <option key={i.id} value={i.id}>{i.nombre}{!i.se_factura ? ' (relav)' : ''}</option>
             ))}
           </select>
-        </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto md:ml-auto">
           <button
+            type="button"
             onClick={loadData}
             disabled={loading}
-            className="flex-1 md:flex-initial justify-center flex items-center gap-1.5 px-3 py-2 sm:py-1.5 bg-triton-deep hover:bg-triton-slate/50 text-slate-200 rounded-xl text-xs font-semibold transition-colors border border-triton-slate/50"
+            className="live-btn"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-triton-aqua' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Actualizar</span>
           </button>
 
           <button
+            type="button"
             onClick={() =>
               api.exportarCSV({
                 fecha_desde: dateFilter.from,
@@ -287,7 +285,7 @@ export const DashboardView: React.FC = () => {
                 item_id: itemFilter === '' ? undefined : itemFilter,
               })
             }
-            className="flex-1 md:flex-initial justify-center flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 bg-triton-aqua hover:bg-triton-aqua-hover active:bg-[#48c0b0] text-triton-navy rounded-xl text-xs font-black transition-all shadow-md shadow-triton-aqua/20"
+            className="btn primary"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Exportar CSV</span>
@@ -295,290 +293,258 @@ export const DashboardView: React.FC = () => {
         </div>
       </div>
 
-      {/* Stitch AI Telemetry Floating Banner (Micro-Insight) */}
-      <div className="bg-gradient-to-r from-triton-navy via-triton-deep to-triton-navy p-4 sm:p-5 rounded-2xl border border-triton-teal/40 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start md:items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-triton-teal/20 border border-triton-teal/40 text-triton-aqua flex items-center justify-center shrink-0 shadow-sm">
-            <Sparkles className="h-5 w-5" />
+      {/* Insight Tritón IA Banner (Figma Make .ai-banner) */}
+      <section className="ai-banner">
+        <div className="ai-symbol">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <div className="ai-copy">
+          <div>
+            <span>INSIGHT TRITÓN IA</span>
+            <span className="status blue">Confianza: 98.4%</span>
+            <span className="status green">
+              <i className="pulse" />
+              Telemetría Activa
+            </span>
+          </div>
+          <p>
+            El flujo de <strong>Toallones y Sábanas</strong> en hoteles céntricos aumentó{' '}
+            <strong className="text-emerald-300">+8.4%</strong> este período. Túneles de lavado operando a{' '}
+            <strong className="text-[#7ce1d3]">86.4% de capacidad</strong> con relavado controlado en{' '}
+            <strong className="text-[#7ce1d3]">
+              {resumen?.cantidad_total ? formatPercent(resumen.cantidad_relavado / resumen.cantidad_total) : '1.8%'}
+            </strong>.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== 'undefined') {
+              window.location.hash = 'ai';
+            }
+          }}
+          className="btn secondary shrink-0 z-[1]"
+        >
+          <span>Ver Asistente IA</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </section>
+
+      {/* Tira de Telemetría de Planta (.telemetry-grid) */}
+      <section className="telemetry-grid">
+        <div className="telemetry">
+          <div className="tele-icon">
+            <Factory className="h-4 w-4" />
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-black uppercase tracking-wider text-triton-aqua">
-                Insight Tritón IA
-              </span>
-              <span className="px-2 py-0.5 text-[10px] rounded-full bg-triton-deep text-slate-300 font-mono border border-triton-slate/50">
-                Confianza: 98.4%
-              </span>
-              <span className="stitch-telemetry-pill text-[10px] py-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Telemetría Activa
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">
-              El flujo de <span className="font-bold text-white">Toallones y Sábanas</span> en hoteles céntricos aumentó{' '}
-              <span className="font-semibold text-emerald-400">+8.4%</span> este período. Túneles de lavado operando a{' '}
-              <span className="font-semibold text-triton-aqua">86.4% de capacidad</span> con relavado controlado en{' '}
-              <span className="font-semibold text-triton-aqua">
-                {resumen?.cantidad_total ? formatPercent(resumen.cantidad_relavado / resumen.cantidad_total) : '1.8%'}
-              </span>.
-            </p>
+            <span>Túneles de Lavado</span>
+            <strong>Continuo Operativo (T1-4)</strong>
           </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-          <button
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                window.location.hash = 'ai';
-              }
-            }}
-            className="px-3.5 py-1.5 rounded-xl bg-triton-deep hover:bg-triton-slate/60 text-slate-200 text-xs font-bold border border-triton-slate/50 transition-colors shadow-sm flex items-center gap-1.5"
-          >
-            <span>Ver Asistente IA</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Stitch Telemetry: Wash Tunnels & Capacity Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="stitch-panel p-3.5 bg-triton-navy flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold text-xs">
-              T1-4
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white">Túneles de Lavado</div>
-              <div className="text-[10px] text-emerald-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Continuo Operativo
-              </div>
-            </div>
-          </div>
-          <span className="font-mono-tabular text-xs font-bold text-slate-300">86.4%</span>
+          <b>86.4%</b>
         </div>
 
-        <div className="stitch-panel p-3.5 bg-triton-navy flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center font-bold text-xs">
-              SEC
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white">Batería Secado</div>
-              <div className="text-[10px] text-sky-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-                8 / 8 Rotativas
-              </div>
-            </div>
+        <div className="telemetry">
+          <div className="tele-icon">
+            <RefreshCw className="h-4 w-4" />
           </div>
-          <span className="font-mono-tabular text-xs font-bold text-slate-300">100%</span>
+          <div>
+            <span>Batería Secado</span>
+            <strong>8 / 8 Rotativas</strong>
+          </div>
+          <b>100%</b>
         </div>
 
-        <div className="stitch-panel p-3.5 bg-triton-navy flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center font-bold text-xs">
-              CAL
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white">Calandras & Doblado</div>
-              <div className="text-[10px] text-indigo-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
-                3 Líneas Alta Velocidad
-              </div>
-            </div>
+        <div className="telemetry">
+          <div className="tele-icon amber">
+            <Shirt className="h-4 w-4" />
           </div>
-          <span className="font-mono-tabular text-xs font-bold text-slate-300">92.0%</span>
+          <div>
+            <span>Calandras &amp; Doblado</span>
+            <strong>3 Líneas Alta Velocidad</strong>
+          </div>
+          <b style={{ color: 'var(--amber)' }}>92.0%</b>
         </div>
 
-        <div className="stitch-panel p-3.5 bg-triton-navy flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-teal-500/15 border border-teal-500/30 text-teal-400 flex items-center justify-center font-bold text-xs">
-              BAL
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white">Balanza Dinámica</div>
-              <div className="text-[10px] text-teal-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
-                Precisión ±50g Calibrada
-              </div>
-            </div>
+        <div className="telemetry">
+          <div className="tele-icon blue">
+            <Scale className="h-4 w-4" />
           </div>
-          <span className="font-mono-tabular text-xs font-bold text-slate-300">SYNC OK</span>
+          <div>
+            <span>Balanza Dinámica</span>
+            <strong>Precisión ±50g Calibrada</strong>
+          </div>
+          <b style={{ color: 'var(--blue)' }}>SYNC OK</b>
         </div>
-      </div>
+      </section>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* 4 KPIs de Alto Impacto (.kpi-grid) */}
+      <section className="kpi-grid">
         {/* Total Procesadas */}
-        <div className="bg-triton-navy/90 p-3.5 sm:p-5 rounded-2xl border border-triton-slate/50 relative overflow-hidden group hover:border-triton-teal/50 transition-all shadow-lg flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2 sm:mb-3">
-              <span className="text-[10px] sm:text-xs font-semibold text-slate-300 uppercase tracking-wider">Total Procesado</span>
-              <div className="p-2 sm:p-2.5 rounded-xl bg-triton-teal/20 text-triton-aqua border border-triton-teal/40">
-                <Package className="h-4 w-4 sm:h-5 sm:w-5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-3xl font-extrabold text-white tracking-tight font-mono-tabular">
-              {loading ? '...' : formatNumber(resumen?.cantidad_total || 0)}
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-              {ctx && <DeltaBadge delta={ctx.cantidad_total} label="vs período anterior" />}
-              <span className="text-[10px] text-slate-400">vs anterior</span>
-            </div>
+        <article className="card kpi">
+          <div className="kpi-top">
+            <span>Total Procesado</span>
+            <Package className="h-4 w-4 text-[var(--blue)]" />
           </div>
-          <div>
-            <StitchSparkline color="#38bdf8" />
-            <div className="mt-2 text-[11px] sm:text-xs text-slate-400 flex items-center gap-1 flex-wrap">
-              <span className="text-slate-300 font-medium">{formatDateDisplay(dateFilter.from)}</span>
-              <span>al</span>
-              <span className="text-slate-300 font-medium">{formatDateDisplay(dateFilter.to)}</span>
-            </div>
+          <div className="kpi-value">
+            <strong>{loading ? '...' : formatNumber(resumen?.cantidad_total || 0)}</strong>
+            <small>prendas</small>
           </div>
-        </div>
+          <div className="kpi-foot">
+            {ctx && <DeltaBadge delta={ctx.cantidad_total} label="vs período anterior" />}
+            <small>
+              {formatDateDisplay(dateFilter.from)} al {formatDateDisplay(dateFilter.to)}
+            </small>
+          </div>
+          <Sparkline color="#5bb8fe" />
+        </article>
 
         {/* Facturables */}
-        <div className="bg-triton-navy/90 p-3.5 sm:p-5 rounded-2xl border border-emerald-500/40 bg-emerald-950/20 relative overflow-hidden group hover:border-emerald-400 transition-all shadow-lg flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2 sm:mb-3">
-              <span className="text-[10px] sm:text-xs font-semibold text-emerald-400 uppercase tracking-wider">Facturables</span>
-              <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-3xl font-extrabold text-white tracking-tight font-mono-tabular">
-              {loading ? '...' : formatNumber(resumen?.cantidad_facturable || 0)}
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-              {ctx && <DeltaBadge delta={ctx.cantidad_facturable} label="vs período anterior" />}
-              <span className="text-[10px] text-slate-400">vs anterior</span>
-            </div>
+        <article className="card kpi">
+          <div className="kpi-top">
+            <span>Facturables</span>
+            <TrendingUp className="h-4 w-4 text-[var(--green)]" />
           </div>
-          <div>
-            <StitchSparkline color="#10b981" />
-            <div className="mt-2 text-[11px] sm:text-xs text-emerald-400 font-medium flex items-center gap-1 flex-wrap">
-              <span>{resumen?.cantidad_total ? formatPercent(resumen.cantidad_facturable / resumen.cantidad_total) : '0%'}</span>
-              <span className="text-slate-400 font-normal">del total</span>
-            </div>
+          <div className="kpi-value">
+            <strong>{loading ? '...' : formatNumber(resumen?.cantidad_facturable || 0)}</strong>
+            <small>prendas</small>
           </div>
-        </div>
+          <div className="kpi-foot">
+            {ctx && <DeltaBadge delta={ctx.cantidad_facturable} label="vs período anterior" />}
+            <small>
+              {resumen?.cantidad_total ? formatPercent(resumen.cantidad_facturable / resumen.cantidad_total) : '0%'} del total
+            </small>
+          </div>
+          <Sparkline color="#10b981" />
+        </article>
 
         {/* Relavado */}
-        <div className="bg-triton-navy/90 p-3.5 sm:p-5 rounded-2xl border border-amber-500/40 bg-amber-950/20 relative overflow-hidden group hover:border-amber-400 transition-all shadow-lg flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2 sm:mb-3">
-              <span className="text-[10px] sm:text-xs font-semibold text-amber-400 uppercase tracking-wider">Relavado</span>
-              <div className="p-2 sm:p-2.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-3xl font-extrabold text-white tracking-tight font-mono-tabular">
-              {loading ? '...' : formatNumber(resumen?.cantidad_relavado || 0)}
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-              {ctx && <DeltaBadge delta={ctx.relavado} invert label="vs período anterior" />}
-              <span className="text-[10px] text-slate-400">vs anterior</span>
-            </div>
+        <article className="card kpi">
+          <div className="kpi-top">
+            <span>Relavado</span>
+            <RotateCcw className="h-4 w-4 text-[var(--amber)]" />
           </div>
-          <div>
-            <StitchSparkline color="#f59e0b" />
-            <div className="mt-2 flex items-center gap-1.5 flex-wrap">
-              <span
-                className={`text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-semibold ${
-                  relavadoRatio > 0.05
-                    ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                    : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                }`}
-              >
-                {formatPercent(relavadoRatio)}
-              </span>
-              <span className="text-[11px] sm:text-xs text-slate-400">reproceso</span>
-            </div>
+          <div className="kpi-value">
+            <strong>{loading ? '...' : formatNumber(resumen?.cantidad_relavado || 0)}</strong>
+            <small>prendas</small>
           </div>
-        </div>
+          <div className="kpi-foot">
+            {ctx && <DeltaBadge delta={ctx.relavado} invert label="vs período anterior" />}
+            <span className={`status ${relavadoRatio > 0.05 ? 'red' : 'green'}`}>
+              {formatPercent(relavadoRatio)} reproceso
+            </span>
+          </div>
+          <Sparkline color="#f59e0b" values="0,10 20,12 40,7 60,18 80,17 100,24" />
+        </article>
 
         {/* Facturación Estimada */}
-        <div className="bg-triton-navy/90 p-3.5 sm:p-5 rounded-2xl border border-triton-aqua/40 bg-triton-deep/30 relative overflow-hidden group hover:border-triton-aqua transition-all shadow-lg flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2 sm:mb-3">
-              <span className="text-[10px] sm:text-xs font-bold text-triton-aqua uppercase tracking-wider">Facturación Est.</span>
-              <div className="p-2 sm:p-2.5 rounded-xl bg-triton-aqua/20 text-triton-aqua border border-triton-aqua/40">
-                <DollarSign className="h-4 w-4 sm:h-5 sm:w-5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-3xl font-black text-triton-aqua tracking-tight truncate font-mono-tabular">
+        <article className="card kpi">
+          <div className="kpi-top">
+            <span>Facturación Est.</span>
+            <DollarSign className="h-4 w-4 text-[var(--aqua)]" />
+          </div>
+          <div className="kpi-value">
+            <strong className="truncate" style={{ color: 'var(--aqua)' }}>
               {loading ? '...' : formatCurrency(resumen?.facturacion_estimada || 0)}
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-              {ctx && <DeltaBadge delta={ctx.facturacion} label="vs período anterior" />}
-              <span className="text-[10px] text-slate-400">vs anterior</span>
-            </div>
+            </strong>
           </div>
-          <div>
-            <StitchSparkline color="#48c0b0" />
-            <div className="mt-2 text-[11px] sm:text-xs text-slate-300">
-              Precios unitarios activos
-            </div>
+          <div className="kpi-foot">
+            {ctx && <DeltaBadge delta={ctx.facturacion} label="vs período anterior" />}
+            <small>Precios unitarios activos</small>
           </div>
-        </div>
-      </div>
+          <Sparkline color="#48c0b0" />
+        </article>
+      </section>
 
       <AlertasPanel alertas={alertas} loading={loading} />
 
-      {/* Tendencia + Distribución */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        {/* Tendencia Line Chart */}
-        <div className="lg:col-span-2 bg-triton-navy/90 p-4 sm:p-5 rounded-2xl border border-triton-slate/50">
-          <div className="flex items-center justify-between mb-4 sm:mb-6">
-            <div className="flex items-center gap-2">
-              <LineChartIcon className="h-5 w-5 text-triton-aqua" />
-              <h3 className="font-bold text-slate-100 text-sm sm:text-base">Tendencia de Volumen</h3>
+      {/* 3 Gráficos en fila (.charts-grid) */}
+      <section className="charts-grid">
+        {/* Top Hoteles por Volumen */}
+        <article className="card production-card">
+          <div className="card-head mb-4">
+            <div>
+              <h3>Top Hoteles por Volumen</h3>
+              <p>{selHotel ? `Filtrado: ${selHotel.nombre}` : 'Prendas facturables'}</p>
             </div>
-            <span className="text-xs text-slate-400">Agrupado por día</span>
+            <BarChart3 className="h-4 w-4 text-[var(--aqua)]" />
           </div>
-
-          <div className="h-64 sm:h-72 w-full">
+          <div className="h-56 w-full">
             {loading ? (
-              <div className="h-full flex items-center justify-center text-slate-500 text-sm">Cargando gráfico...</div>
+              <div className="h-full flex items-center justify-center text-[var(--muted)] text-sm">Cargando gráfico...</div>
+            ) : ranking.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-[var(--muted)] text-sm">
+                No hay registros para el período seleccionado
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={ranking} layout="vertical" margin={{ top: 5, right: 16, left: 6, bottom: 5 }}>
+                  <XAxis type="number" stroke="#64748b" fontSize={11} />
+                  <YAxis type="category" dataKey="hotel" stroke="#94a3b8" fontSize={11} width={96} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#141820', borderColor: '#2a313d', borderRadius: '0.75rem', color: '#e8eef4' }}
+                    formatter={(val: number) => [`${formatNumber(val)} prendas`, 'Volumen']}
+                  />
+                  <Bar dataKey="cantidad_total" fill="#48c0b0" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </article>
+
+        {/* Tendencia Line Chart */}
+        <article className="card trend-card">
+          <div className="card-head mb-4">
+            <div>
+              <h3>Tendencia de Volumen</h3>
+              <p>Agrupado por día</p>
+            </div>
+            <LineChartIcon className="h-4 w-4 text-[var(--aqua)]" />
+          </div>
+          <div className="h-56 w-full">
+            {loading ? (
+              <div className="h-full flex items-center justify-center text-[var(--muted)] text-sm">Cargando gráfico...</div>
             ) : tendencia.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-slate-500 text-sm">
+              <div className="h-full flex items-center justify-center text-[var(--muted)] text-sm">
                 No hay datos para el período seleccionado
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={tendencia} margin={{ top: 5, right: 15, left: -10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="fecha" stroke="#64748b" fontSize={11} />
                   <YAxis stroke="#64748b" fontSize={11} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem' }}
+                    contentStyle={{ backgroundColor: '#141820', borderColor: '#2a313d', borderRadius: '0.75rem', color: '#e8eef4' }}
                     formatter={(val: number) => [formatNumber(val), 'prenda(s)']}
                   />
-                  <Line type="monotone" dataKey="cantidad_total" stroke="#48c0b0" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="cantidad_total" stroke="#48c0b0" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             )}
           </div>
-        </div>
+        </article>
 
         {/* Item Distribution Donut */}
-        <div className="bg-triton-navy/90 p-4 sm:p-5 rounded-2xl border border-triton-slate/50">
-          <div className="flex items-center justify-between mb-4 sm:mb-6">
-            <div className="flex items-center gap-2">
-              <PieChartIcon className="h-5 w-5 text-cyan-400" />
-              <h3 className="font-bold text-slate-100 text-sm sm:text-base">Distribución por Prenda</h3>
+        <article className="card donut-card">
+          <div className="card-head mb-4">
+            <div>
+              <h3>Distribución por Prenda</h3>
+              <p>Participación del mix procesado</p>
             </div>
+            <PieChartIcon className="h-4 w-4 text-[var(--blue)]" />
           </div>
-
-          <div className="h-64 sm:h-72 w-full">
+          <div className="h-56 w-full">
             {loading ? (
-              <div className="h-full flex items-center justify-center text-slate-500 text-sm">Cargando gráfico...</div>
+              <div className="h-full flex items-center justify-center text-[var(--muted)] text-sm">Cargando gráfico...</div>
             ) : itemDistribution.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-slate-500 text-sm">Sin datos para mostrar</div>
+              <div className="h-full flex items-center justify-center text-[var(--muted)] text-sm">Sin datos para mostrar</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={itemDistribution}
-                    innerRadius={55}
-                    outerRadius={85}
+                    innerRadius={48}
+                    outerRadius={76}
                     paddingAngle={4}
                     dataKey="value"
                   >
@@ -587,88 +553,56 @@ export const DashboardView: React.FC = () => {
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem' }}
+                    contentStyle={{ backgroundColor: '#141820', borderColor: '#2a313d', borderRadius: '0.75rem', color: '#e8eef4' }}
                     formatter={(val: number) => [`${formatNumber(val)} prendas`, 'Cantidad']}
                   />
                   <Legend
-                    formatter={(val) => <span className="text-xs text-slate-300">{val}</span>}
-                    wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
+                    formatter={(val) => <span className="text-[11px] text-[var(--muted)]">{val}</span>}
+                    wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }}
                   />
                 </PieChart>
               </ResponsiveContainer>
             )}
           </div>
-        </div>
-      </div>
+        </article>
+      </section>
 
-      {/* Ranking Bar Chart */}
-      <div className="bg-triton-navy/90 p-4 sm:p-5 rounded-2xl border border-triton-slate/50">
-        <div className="flex items-center justify-between mb-4 sm:mb-6">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-triton-aqua" />
-            <h3 className="font-bold text-slate-100 text-sm sm:text-base">Top Hoteles por Volumen</h3>
-          </div>
-          <span className="text-xs text-slate-400">
-            {selHotel ? `Filtrado: ${selHotel.nombre}` : 'Prendas facturables'}
-          </span>
-        </div>
-
-        <div className="h-64 sm:h-72 w-full">
-          {loading ? (
-            <div className="h-full flex items-center justify-center text-slate-500 text-sm">Cargando gráfico...</div>
-          ) : ranking.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-slate-500 text-sm">
-              No hay registros para el período seleccionado
+      {/* Tabla Maestra de Rendimiento por Cliente (.card.table-card) */}
+      <article className="card table-card">
+        <div className="table-heading">
+          <div className="flex items-center gap-2.5">
+            <Building2 className="h-5 w-5 text-[var(--aqua)]" />
+            <div>
+              <h3 className="text-sm font-bold text-[var(--text)]">Rendimiento por Cliente</h3>
+              <p className="text-xs text-[var(--muted)]">Participación de prendas facturables por hotel</p>
             </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={ranking} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-                <XAxis type="number" stroke="#64748b" fontSize={11} />
-                <YAxis type="category" dataKey="hotel" stroke="#94a3b8" fontSize={11} width={100} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem' }}
-                  formatter={(val: number) => [`${formatNumber(val)} prendas`, 'Volumen']}
-                />
-                <Bar dataKey="cantidad_total" fill="#48c0b0" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </div>
-
-      {/* Ranking Detailed Table */}
-      <div className="bg-triton-navy/90 p-4 sm:p-5 rounded-2xl border border-triton-slate/50">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4">
-          <div className="flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-triton-aqua" />
-            <h3 className="font-bold text-slate-100 text-sm sm:text-base">Rendimiento por Cliente</h3>
           </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="h-4 w-4 absolute left-3 top-2.5 text-slate-400" />
+          <label className="small-search w-full sm:w-64">
+            <Search className="h-4 w-4 shrink-0" />
             <input
               type="text"
               placeholder="Buscar hotel..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-triton-deep border border-triton-slate/50 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-triton-aqua w-full"
             />
-          </div>
+          </label>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-triton-slate/50">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-triton-deep/90 text-slate-400 uppercase tracking-wider font-semibold border-b border-triton-slate/50">
+        <div className="table-scroll">
+          <table>
+            <thead>
               <tr>
-                <th className="px-3 sm:px-4 py-3">Pos.</th>
-                <th className="px-3 sm:px-4 py-3">Hotel / Cliente</th>
-                <th className="px-3 sm:px-4 py-3 text-right">Prendas</th>
-                <th className="px-3 sm:px-4 py-3 text-right">% Cuota</th>
+                <th>Pos.</th>
+                <th>Hotel / Cliente</th>
+                <th className="text-right">Prendas</th>
+                <th className="text-right">% Cuota</th>
+                <th>Estado</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody>
               {filteredRanking.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-[var(--muted)]">
                     No se encontraron clientes para los filtros aplicados.
                   </td>
                 </tr>
@@ -676,12 +610,29 @@ export const DashboardView: React.FC = () => {
                 filteredRanking.map((item, idx) => {
                   const base = hotelFilter === '' ? resumen?.cantidad_facturable : item.cantidad_total;
                   const percent = base ? (item.cantidad_total / base) * 100 : 0;
+                  const initials = item.hotel
+                    .split(' ')
+                    .map((w) => w[0])
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase();
                   return (
-                    <tr key={item.hotel_id} className="hover:bg-triton-deep/60 transition-colors">
-                      <td className="px-3 sm:px-4 py-3 font-semibold text-slate-400">#{idx + 1}</td>
-                      <td className="px-3 sm:px-4 py-3 font-bold text-slate-200">{item.hotel}</td>
-                      <td className="px-3 sm:px-4 py-3 text-right font-medium text-white">{formatNumber(item.cantidad_total)}</td>
-                      <td className="px-3 sm:px-4 py-3 text-right text-triton-aqua font-semibold">{percent.toFixed(1)}%</td>
+                    <tr key={item.hotel_id}>
+                      <td className="numeric font-semibold text-[var(--muted)]">#{idx + 1}</td>
+                      <td>
+                        <div className="hotel-cell">
+                          <span>{initials || 'HT'}</span>
+                          <strong>{item.hotel}</strong>
+                        </div>
+                      </td>
+                      <td className="numeric text-right font-bold">{formatNumber(item.cantidad_total)}</td>
+                      <td className="numeric text-right font-bold" style={{ color: 'var(--aqua)' }}>
+                        {percent.toFixed(1)}%
+                      </td>
+                      <td>
+                        <span className="status green">Operativo</span>
+                      </td>
                     </tr>
                   );
                 })
@@ -689,7 +640,7 @@ export const DashboardView: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </div>
+      </article>
     </div>
   );
 };

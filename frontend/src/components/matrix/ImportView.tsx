@@ -132,55 +132,67 @@ export const ImportView: React.FC = () => {
   }, [previewRows]);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="bg-triton-navy/90 p-4 sm:p-5 rounded-2xl border border-triton-slate/50">
-        <div className="flex items-center gap-2 mb-3 sm:mb-4">
-          <Database className="h-6 w-6 text-triton-aqua shrink-0" />
-          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">Importacion desde Excel, CSV o Foto</h2>
+    <div className="page-stack">
+      <div className="mapper-banner">
+        <div>
+          <Database className="h-5 w-5 shrink-0" />
+          <p>
+            <strong>Importacion desde Excel, CSV o Foto</strong>
+            <span>
+              Detección clásica de planillas o extracción inteligente con IA desde fotos y PDFs.
+            </span>
+          </p>
         </div>
-        <p className="text-xs text-slate-400 mb-5 sm:mb-6 leading-relaxed">
-          Subi tu planilla operativa: Excel (.xlsx), CSV, PDF o una <strong className="text-slate-200">foto de la planilla de papel</strong> (.jpg/.png).
+        <span className="status blue">
+          <i className="pulse" />
+          Parser Clásico + Gemini IA
+        </span>
+      </div>
+
+      <article className="card p-5">
+        <p className="text-xs text-[var(--muted)] mb-5 leading-relaxed">
+          Subi tu planilla operativa: Excel (.xlsx), CSV, PDF o una <strong className="text-[var(--text)]">foto de la planilla de papel</strong> (.jpg/.png).
           El sistema detecta las columnas de fecha, hotel, prenda y cantidad con el importador clasico, o extrae los datos con IA desde imagenes y archivos.
           Despues de extraer, podras corregir diferencias con el catalogo oficial antes de guardar.
         </p>
 
         {previewRows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center border-2 border-dashed border-triton-slate/50 rounded-xl p-5 sm:p-8 bg-triton-deep/40 text-center">
-            <FileUp className="h-10 w-10 text-slate-500 mb-3" />
-            <span className="text-xs font-semibold text-slate-300 mb-1.5">Selecciona tu archivo o toma una foto de la planilla</span>
-            <span className="text-[10px] text-slate-500 mb-4">Formatos: .xlsx, .csv, .pdf y fotos (.jpg/.png)</span>
+          <div className="flex flex-col items-center justify-center border-2 border-dashed border-[var(--border)] rounded-xl p-6 sm:p-8 bg-[var(--surface-2)] text-center">
+            <FileUp className="h-10 w-10 text-[var(--muted)] mb-3" />
+            <span className="text-xs font-semibold text-[var(--text)] mb-1.5">Selecciona tu archivo o toma una foto de la planilla</span>
+            <span className="text-[11px] text-[var(--muted)] mb-4">Formatos: .xlsx, .csv, .pdf y fotos (.jpg/.png)</span>
             <div className="flex flex-wrap items-center justify-center gap-2.5 w-full sm:w-auto">
               <input type="file" accept=".xlsx,.csv,.pdf,image/*" onChange={handleFileChange} className="hidden" id="file-upload-input" />
-              <label htmlFor="file-upload-input" className="w-full sm:w-auto px-4 py-2.5 bg-triton-deep hover:bg-slate-700 text-slate-200 border border-triton-slate/60 rounded-xl text-xs font-bold cursor-pointer transition-colors text-center">
+              <label htmlFor="file-upload-input" className="btn secondary cursor-pointer">
                 Buscar Archivo / Cámara
               </label>
               {file && (
                 <>
-                  <button onClick={handleUpload} disabled={loading || processingIA} className="flex-1 sm:flex-initial justify-center px-4 py-2.5 bg-triton-deep hover:bg-slate-700 text-slate-200 border border-triton-slate/60 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                  <button type="button" onClick={handleUpload} disabled={loading || processingIA} className="btn secondary">
                     <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                     <span>{loading ? 'Procesando...' : 'Procesar (Clasico)'}</span>
                   </button>
-                  <button onClick={handleExtractIA} disabled={loading || processingIA} className="flex-1 sm:flex-initial justify-center px-4 py-2.5 bg-gradient-to-r from-triton-teal to-triton-aqua hover:from-triton-teal-light hover:to-triton-aqua-hover text-triton-navy rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-lg shadow-triton-aqua/20">
+                  <button type="button" onClick={handleExtractIA} disabled={loading || processingIA} className="btn primary">
                     <Sparkles className={`h-3.5 w-3.5 ${processingIA ? 'animate-pulse' : ''}`} />
                     <span>{processingIA ? 'Extrayendo con IA...' : 'Extraer con IA'}</span>
                   </button>
                 </>
               )}
             </div>
-            {file && <span className="text-xs font-bold text-triton-aqua mt-4 break-all">Archivo: {file.name} ({(file.size / 1024).toFixed(1)} KB)</span>}
+            {file && <span className="text-xs font-bold text-[var(--aqua)] mt-4 break-all">Archivo: {file.name} ({(file.size / 1024).toFixed(1)} KB)</span>}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2.5">
-            <button onClick={() => { setPreviewRows([]); setFile(null); }} className="flex-1 sm:flex-initial px-4 py-2.5 bg-triton-deep hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors">
+            <button type="button" onClick={() => { setPreviewRows([]); setFile(null); }} className="btn secondary">
               Cargar otro archivo
             </button>
-            <button onClick={handleCommit} disabled={saving} className="flex-1 sm:flex-initial justify-center px-5 py-2.5 bg-triton-aqua hover:bg-triton-aqua-hover text-triton-navy rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-lg shadow-triton-aqua/25">
+            <button type="button" onClick={handleCommit} disabled={saving} className="btn primary">
               <span>{saving ? 'Importando...' : 'Confirmar e Importar a DB'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
-      </div>
+      </article>
 
       {statusMessage && (
         <div className={`p-4 rounded-xl text-xs font-medium border flex items-center gap-2.5 ${statusMessage.type === 'success' ? 'bg-emerald-950/60 border-emerald-800 text-emerald-300' : 'bg-rose-950/60 border-rose-800 text-rose-300'}`}>
@@ -190,20 +202,20 @@ export const ImportView: React.FC = () => {
       )}
 
       {previewRows.length > 0 && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-            <div className="bg-triton-navy/90 p-3 sm:p-4 rounded-2xl border border-triton-slate/50">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 block">Filas</span>
-              <div className="text-xl sm:text-2xl font-black text-white mt-0.5">{formatNumber(resumen.total)}</div>
-            </div>
-            <div className="bg-triton-navy/90 p-3 sm:p-4 rounded-2xl border border-triton-slate/50">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-500 block">Mapeadas OK</span>
-              <div className="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5">{formatNumber(resumen.mapeados)}</div>
-            </div>
-            <div className="bg-triton-navy/90 p-3 sm:p-4 rounded-2xl border border-triton-slate/50">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-amber-500 block">Pendientes</span>
-              <div className="text-xl sm:text-2xl font-black text-amber-400 mt-0.5">{formatNumber(resumen.pendientes)}</div>
-            </div>
+        <div className="page-stack">
+          <div className="grid grid-cols-3 gap-3">
+            <article className="card p-4">
+              <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--muted)] block">Filas</span>
+              <div className="text-2xl font-black text-[var(--text)] mt-1 numeric">{formatNumber(resumen.total)}</div>
+            </article>
+            <article className="card p-4">
+              <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--green)] block">Mapeadas OK</span>
+              <div className="text-2xl font-black text-[var(--green)] mt-1 numeric">{formatNumber(resumen.mapeados)}</div>
+            </article>
+            <article className="card p-4">
+              <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--amber)] block">Pendientes</span>
+              <div className="text-2xl font-black text-[var(--amber)] mt-1 numeric">{formatNumber(resumen.pendientes)}</div>
+            </article>
           </div>
 
           {resumen.pendientes > 0 && (
@@ -218,40 +230,32 @@ export const ImportView: React.FC = () => {
             {previewRows.map((row, idx) => (
               <div
                 key={idx}
-                className={`p-3.5 rounded-2xl border space-y-2.5 ${
-                  row.mapeado
-                    ? 'bg-triton-navy/90 border-triton-slate/50'
-                    : 'bg-amber-950/20 border-amber-800/60'
-                }`}
+                className={`card p-3.5 space-y-2.5 ${!row.mapeado ? '!border-amber-600/60' : ''}`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-slate-400">{formatDateDisplay(row.fecha)}</span>
+                  <span className="font-mono text-xs text-[var(--muted)]">{formatDateDisplay(row.fecha)}</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-black text-white">Cant: {formatNumber(row.cantidad)}</span>
+                    <span className="text-sm font-black text-[var(--text)] numeric">Cant: {formatNumber(row.cantidad)}</span>
                     {row.mapeado ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
-                        Mapeado
-                      </span>
+                      <span className="status green">Mapeado</span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-800">
-                        Reconciliar
-                      </span>
+                      <span className="status amber">Reconciliar</span>
                     )}
                   </div>
                 </div>
 
                 <div className="space-y-2 text-xs">
                   <div>
-                    <span className="text-[10px] text-slate-400 block mb-1">
-                      Hotel leído: <strong className="text-slate-200">{row.hotel_nombre_leido}</strong>
+                    <span className="text-[11px] text-[var(--muted)] block mb-1">
+                      Hotel leído: <strong className="text-[var(--text)]">{row.hotel_nombre_leido}</strong>
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <Building className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                      <Building className="h-3.5 w-3.5 text-[var(--muted)] shrink-0" />
                       <select
                         value={row.hotel_id ?? ''}
                         onChange={(e) => handleHotelChange(idx, e.target.value)}
-                        className={`w-full bg-triton-deep border rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none ${
-                          row.hotel_id === null ? 'border-amber-600' : 'border-triton-slate/50'
+                        className={`w-full bg-[var(--surface-2)] border rounded-xl px-2.5 py-2 text-xs text-[var(--text)] focus:outline-none ${
+                          row.hotel_id === null ? 'border-amber-600' : 'border-[var(--border)]'
                         }`}
                       >
                         <option value="">-- Seleccionar Hotel --</option>
@@ -265,16 +269,16 @@ export const ImportView: React.FC = () => {
                   </div>
 
                   <div>
-                    <span className="text-[10px] text-slate-400 block mb-1">
-                      Prenda leída: <strong className="text-slate-200">{row.item_nombre_leido}</strong>
+                    <span className="text-[11px] text-[var(--muted)] block mb-1">
+                      Prenda leída: <strong className="text-[var(--text)]">{row.item_nombre_leido}</strong>
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <Shirt className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                      <Shirt className="h-3.5 w-3.5 text-[var(--muted)] shrink-0" />
                       <select
                         value={row.item_id ?? ''}
                         onChange={(e) => handleItemChange(idx, e.target.value)}
-                        className={`w-full bg-triton-deep border rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none ${
-                          row.item_id === null ? 'border-amber-600' : 'border-triton-slate/50'
+                        className={`w-full bg-[var(--surface-2)] border rounded-xl px-2.5 py-2 text-xs text-[var(--text)] focus:outline-none ${
+                          row.item_id === null ? 'border-amber-600' : 'border-[var(--border)]'
                         }`}
                       >
                         <option value="">-- Seleccionar Prenda --</option>
@@ -292,62 +296,70 @@ export const ImportView: React.FC = () => {
             ))}
           </div>
 
-          {/* Desktop Table for Reconciliation */}
-          <div className="hidden md:block bg-triton-navy/90 rounded-2xl border border-triton-slate/50 overflow-hidden shadow-xl">
+          {/* Desktop Table for Reconciliation (.card.table-card) */}
+          <article className="hidden md:block card table-card">
+            <div className="table-heading">
+              <div className="card-head">
+                <div>
+                  <h3>Previsualización y reconciliación</h3>
+                  <p>Verifica la correspondencia de hoteles y prendas antes de persistir en la base</p>
+                </div>
+              </div>
+            </div>
             <div
-              className="overflow-x-auto max-h-[500px]"
+              className="table-scroll max-h-[500px]"
               tabIndex={0}
               role="region"
               aria-label="Previsualización de registros importados"
             >
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-triton-deep sticky top-0 z-20">
-                  <tr className="border-b border-triton-slate/50 text-slate-400 uppercase tracking-wider font-semibold">
-                    <th className="px-4 py-3">Fecha</th>
-                    <th className="px-4 py-3">Hotel Leido</th>
-                    <th className="px-4 py-3 min-w-[200px]">Hotel Catalogo</th>
-                    <th className="px-4 py-3">Prenda Leida</th>
-                    <th className="px-4 py-3 min-w-[200px]">Prenda Catalogo</th>
-                    <th className="px-4 py-3 text-right">Cant.</th>
-                    <th className="px-4 py-3 text-center">Estado</th>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Hotel Leido</th>
+                    <th className="min-w-[200px]">Hotel Catalogo</th>
+                    <th>Prenda Leida</th>
+                    <th className="min-w-[200px]">Prenda Catalogo</th>
+                    <th className="text-right">Cant.</th>
+                    <th className="text-center">Estado</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody>
                   {previewRows.map((row, idx) => (
-                    <tr key={idx} className={`hover:bg-triton-deep/60 transition-colors ${!row.mapeado ? 'bg-amber-950/10' : ''}`}>
-                      <td className="px-4 py-2 font-mono text-slate-400">{formatDateDisplay(row.fecha)}</td>
-                      <td className="px-4 py-2 font-bold text-slate-300">{row.hotel_nombre_leido}</td>
-                      <td className="px-4 py-2">
+                    <tr key={idx} className={!row.mapeado ? 'bg-amber-950/10' : ''}>
+                      <td className="font-mono text-[var(--muted)]">{formatDateDisplay(row.fecha)}</td>
+                      <td className="font-bold">{row.hotel_nombre_leido}</td>
+                      <td>
                         <div className="flex items-center gap-1.5">
-                          <Building className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-                          <select value={row.hotel_id ?? ''} onChange={(e) => handleHotelChange(idx, e.target.value)} className={`w-full bg-triton-deep border rounded-lg px-2 py-1 text-xs text-white focus:outline-none ${row.hotel_id === null ? 'border-amber-700' : 'border-triton-slate/50'}`}>
+                          <Building className="h-3.5 w-3.5 text-[var(--muted)] shrink-0" />
+                          <select value={row.hotel_id ?? ''} onChange={(e) => handleHotelChange(idx, e.target.value)} className={`w-full bg-[var(--surface-2)] border rounded-lg px-2 py-1 text-xs focus:outline-none ${row.hotel_id === null ? 'border-amber-600' : 'border-[var(--border)]'}`}>
                             <option value="">-- Seleccionar Hotel --</option>
                             {hoteles.map((h) => <option key={h.id} value={h.id}>{h.nombre}</option>)}
                           </select>
                         </div>
                       </td>
-                      <td className="px-4 py-2 font-bold text-slate-300">{row.item_nombre_leido}</td>
-                      <td className="px-4 py-2">
+                      <td className="font-bold">{row.item_nombre_leido}</td>
+                      <td>
                         <div className="flex items-center gap-1.5">
-                          <Shirt className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-                          <select value={row.item_id ?? ''} onChange={(e) => handleItemChange(idx, e.target.value)} className={`w-full bg-triton-deep border rounded-lg px-2 py-1 text-xs text-white focus:outline-none ${row.item_id === null ? 'border-amber-700' : 'border-triton-slate/50'}`}>
+                          <Shirt className="h-3.5 w-3.5 text-[var(--muted)] shrink-0" />
+                          <select value={row.item_id ?? ''} onChange={(e) => handleItemChange(idx, e.target.value)} className={`w-full bg-[var(--surface-2)] border rounded-lg px-2 py-1 text-xs focus:outline-none ${row.item_id === null ? 'border-amber-600' : 'border-[var(--border)]'}`}>
                             <option value="">-- Seleccionar Prenda --</option>
                             {items.map((i) => <option key={i.id} value={i.id}>{i.nombre}{!i.se_factura ? ' (relav)' : ''}</option>)}
                           </select>
                         </div>
                       </td>
-                      <td className="px-4 py-2 text-right font-extrabold text-slate-200">{formatNumber(row.cantidad)}</td>
-                      <td className="px-4 py-2 text-center">
+                      <td className="text-right font-extrabold numeric">{formatNumber(row.cantidad)}</td>
+                      <td className="text-center">
                         {row.mapeado
-                          ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">Mapeado</span>
-                          : <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-800">Reconciliar</span>}
+                          ? <span className="status green">Mapeado</span>
+                          : <span className="status amber">Reconciliar</span>}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
+          </article>
         </div>
       )}
     </div>

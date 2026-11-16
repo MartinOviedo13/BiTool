@@ -509,162 +509,63 @@ export const MatrixEntryView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5 animate-fade-in pb-20 md:pb-0">
-            {/* Stitch Intelligent Parser Banner */}
-      <div className="stitch-panel p-3.5 sm:p-4 bg-triton-navy/95 border border-triton-slate/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-triton-teal/20 border border-triton-teal/40 text-triton-aqua flex items-center justify-center shrink-0">
-            <Layers className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-black uppercase text-triton-aqua">Mapeador Inteligente de Carga Diaria</span>
-              <span className="stitch-telemetry-pill text-[9px] py-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Matriz Activa
-              </span>
-            </div>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Normalización automática de celdas por cliente y categoría sin desajuste de columnas.
-            </p>
-          </div>
+    <div className="page-stack animate-fade-in pb-20 md:pb-0">
+      {/* Mapper Banner estilo Figma Make */}
+      <div className="mapper-banner">
+        <div>
+          <Layers className="h-5 w-5 shrink-0" />
+          <p>
+            <strong>Mapeador Inteligente de Carga Diaria</strong>
+            <span>Normalización automática de celdas por cliente y categoría sin desajuste de columnas.</span>
+          </p>
         </div>
-        <div className="flex items-center gap-2 self-end sm:self-center">
-          <span className="font-mono-tabular text-xs text-slate-300 bg-triton-deep px-2.5 py-1 rounded-lg border border-triton-slate/40">
-            Auto-Sync en Tiempo Real
-          </span>
+        <div className="flex items-center gap-2">
+          {autoSaveStatus === 'saving' && (
+            <span className="status blue">
+              <RefreshCw className="w-3 h-3 animate-spin" />
+              Guardando celda...
+            </span>
+          )}
+          {autoSaveStatus === 'saved' && (
+            <span className="status green">
+              <CheckCircle2 className="w-3 h-3" />
+              ✓ Guardado automático
+            </span>
+          )}
+          {autoSaveStatus === 'error' && (
+            <span className="status red">
+              <AlertCircle className="w-3 h-3" />
+              Error de guardado
+            </span>
+          )}
+          {autoSaveStatus === 'idle' && (
+            <span className="status green">
+              <i className="pulse" />
+              Auto-Sync en Tiempo Real
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Top Header & Controles de Operación */}
-      <div className="bg-triton-navy/90 p-4 sm:p-5 rounded-2xl border border-triton-slate/50 shadow-xl shadow-black/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center justify-between sm:justify-start gap-2.5">
-            <div className="flex items-center gap-2.5">
-              <Layers className="h-5 w-5 sm:h-6 sm:w-6 text-triton-aqua shrink-0" />
-              <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">Carga Diaria de Planilla</h2>
-            </div>
-            {/* Estado de Auto-Save en Mobile visible arriba a la derecha */}
-            <div className="sm:hidden">
-              {autoSaveStatus === 'saving' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-brand-950 text-triton-aqua-light border border-brand-700/60 text-[10px] font-semibold animate-pulse">
-                  <RefreshCw className="w-3 h-3 animate-spin text-triton-aqua" />
-                  <span>Guardando</span>
-                </span>
-              )}
-              {autoSaveStatus === 'saved' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 text-[10px] font-bold">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                  <span>Guardado</span>
-                </span>
-              )}
-              {autoSaveStatus === 'error' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-950/80 text-rose-300 border border-rose-700/60 text-[10px] font-bold">
-                  <AlertCircle className="w-3 h-3 text-rose-400" />
-                  <span>Error</span>
-                </span>
-              )}
-              {autoSaveStatus === 'idle' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-triton-deep text-slate-400 border border-triton-slate/50 text-[10px] font-medium">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                  <span>En vivo</span>
-                </span>
-              )}
-            </div>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Matriz operativa digital: Hoteles $\times$ Prendas &bull; Conciliación directa con Repartidor
-          </p>
-
-          {/* Selector de Puesto de Trabajo / Sector de Planta */}
-          <div className="flex items-center gap-1.5 mt-2.5">
-            <span className="text-[11px] font-bold text-slate-400 hidden sm:inline mr-1">Sector:</span>
-            <div className="inline-flex items-center bg-triton-deep p-1 rounded-xl border border-triton-slate/50">
-              <button
-                type="button"
-                onClick={() => setSelectedSector('all')}
-                className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  selectedSector === 'all'
-                    ? 'bg-triton-aqua text-triton-navy font-black shadow-md shadow-triton-aqua/25'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Toda la Planta ({items.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedSector('planchado')}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  selectedSector === 'planchado'
-                    ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/30'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <span>🥌 Planchado</span>
-                <span className="text-[10px] opacity-80 font-mono">({planchadoItems.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedSector('secadora')}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  selectedSector === 'secadora'
-                    ? 'bg-teal-600 text-white font-black shadow-md shadow-teal-600/30'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <span>🌀 Secadoras</span>
-                <span className="text-[10px] opacity-80 font-mono">({secadoraItems.length})</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Indicador de Auto-Save & Selector de Fecha */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
-          {/* Indicador de Estado del Guardado Automático (Desktop/Tablet) */}
-          <div className="hidden sm:block mr-1">
-            {autoSaveStatus === 'saving' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-brand-950 text-triton-aqua-light border border-brand-700/60 text-xs font-semibold animate-pulse shadow-sm">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-triton-aqua" />
-                <span>Guardando celda...</span>
-              </span>
-            )}
-            {autoSaveStatus === 'saved' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 text-xs font-bold shadow-sm transition-all">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>✓ Guardado automático</span>
-              </span>
-            )}
-            {autoSaveStatus === 'error' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-950/80 text-rose-300 border border-rose-700/60 text-xs font-bold shadow-sm">
-                <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
-                <span>Error de guardado</span>
-              </span>
-            )}
-            {autoSaveStatus === 'idle' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-triton-deep text-slate-400 border border-triton-slate/50 text-xs font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Sincronizado en vivo</span>
-              </span>
-            )}
+      {/* Toolbar & Controles de Operación (.toolbar.matrix-controls) */}
+      <div className="toolbar matrix-controls">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="control">
+            <span>
+              <Calendar className="w-3 h-3 inline mr-1 text-[var(--aqua)]" />
+              Fecha operativa
+            </span>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+            />
           </div>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2">
-            {/* Selector de Fecha */}
-            <div className="flex items-center gap-2 bg-triton-deep px-3 py-2 sm:py-1.5 rounded-xl border border-triton-slate/50">
-              <Calendar className="h-4 w-4 text-triton-aqua shrink-0" />
-              <span className="text-xs font-bold text-slate-300 hidden xs:inline">Fecha:</span>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="bg-transparent text-xs text-white focus:outline-none font-bold cursor-pointer w-full"
-              />
-            </div>
-
-            {/* Buscador de Hotel */}
-            <div className="relative">
-              <Search className="h-4 w-4 absolute left-3 top-2.5 text-slate-400" />
+          <div className="control">
+            <span>Filtrar hotel</span>
+            <div className="small-search w-44">
+              <Search className="h-3.5 w-3.5 shrink-0" />
               <input
                 type="text"
                 placeholder="Filtrar hotel..."
@@ -673,30 +574,57 @@ export const MatrixEntryView: React.FC = () => {
                   setSearchTerm(e.target.value);
                   setActiveMobileHotelId('all');
                 }}
-                className="bg-triton-deep border border-triton-slate/50 rounded-xl pl-9 pr-3 py-2 sm:py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-triton-aqua w-full sm:w-44"
               />
             </div>
           </div>
 
-          {/* Botón Digitalizar Remito con IA */}
+          <div className="control">
+            <span>Sector de Planta</span>
+            <div className="segmented">
+              <button
+                type="button"
+                onClick={() => setSelectedSector('all')}
+                className={selectedSector === 'all' ? 'active' : ''}
+              >
+                Toda la Planta ({items.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedSector('planchado')}
+                className={selectedSector === 'planchado' ? 'active' : ''}
+              >
+                🥌 Planchado ({planchadoItems.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedSector('secadora')}
+                className={selectedSector === 'secadora' ? 'active' : ''}
+              >
+                🌀 Secadoras ({secadoraItems.length})
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="toolbar-right">
           <button
             type="button"
             onClick={() => setModalRemitosIAOpen(true)}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-cyan-950 active:scale-95"
+            className="btn primary"
             title="Subir fotos o fotografiar remitos con IA (Gemini)"
           >
-            <Camera className="h-3.5 w-3.5 text-cyan-200" />
+            <Camera className="h-4 w-4" />
             <span>Digitalizar con Foto (IA)</span>
           </button>
 
-          {/* Botón manual de Sincronización Total (Fallback) */}
           <button
+            type="button"
             onClick={handleSaveBulk}
             disabled={savingBulk || loading}
-            className="flex items-center justify-center gap-2 px-3.5 py-2 sm:py-1.5 bg-triton-deep hover:bg-triton-slate/60 border border-triton-slate/50 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50"
+            className="btn secondary"
             title="Consolidar y verificar toda la planilla"
           >
-            <Save className={`h-3.5 w-3.5 ${savingBulk ? 'animate-spin' : ''}`} />
+            <Save className={`h-4 w-4 ${savingBulk ? 'animate-spin' : ''}`} />
             <span>{savingBulk ? 'Sincronizando...' : 'Sincronizar Todo'}</span>
           </button>
         </div>
@@ -1204,21 +1132,32 @@ export const MatrixEntryView: React.FC = () => {
       </div>
 
       {/* ===================================================================== */}
-      {/* VISTA WEB / DESKTOP (md:block): TABLA MATRIZ ORIGINAL INTACTA         */}
+      {/* VISTA WEB / DESKTOP (md:block): TABLA MATRIZ CON ESTILO FIGMA MAKE    */}
       {/* ===================================================================== */}
-      <div className="hidden md:block bg-triton-navy/90 rounded-2xl border border-triton-slate/50 overflow-hidden shadow-2xl">
+      <article className="hidden md:block card matrix-card">
+        <div className="matrix-header">
+          <div>
+            <h3>Carga Diaria de Planilla &bull; {formatDateDisplay(selectedDate)}</h3>
+            <p>Las celdas se guardan automáticamente al editar &bull; Conciliación directa con Repartidor</p>
+          </div>
+          <div className="matrix-total">
+            <span>Total del día</span>
+            <strong>{formatNumber(grandTotal)}</strong>
+            <small>prendas</small>
+          </div>
+        </div>
         <div
           tabIndex={0}
           role="region"
           aria-label="Matriz de carga diaria de planilla"
-          className="overflow-x-auto max-h-[620px] relative"
+          className="matrix-scroll relative"
         >
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-triton-deep sticky top-0 z-20 shadow-md">
+          <table className="matrix-table text-left text-xs border-collapse">
+            <thead className="sticky top-0 z-20 shadow-md">
               {/* Nivel 1: Agrupador Visual de Sectores (cuando se visualiza toda la planta) */}
               {selectedSector === 'all' && (
                 <tr className="border-b border-triton-slate/60 text-center font-black uppercase text-[11px] tracking-wider">
-                  <th className="px-4 py-2 sticky left-0 z-30 bg-triton-deep border-r border-triton-slate/50"></th>
+                  <th className="px-4 py-2 sticky left-0 z-30 bg-[var(--surface-2)] border-r border-[var(--border)]"></th>
                   {planchadoItems.length > 0 && (
                     <th
                       colSpan={planchadoItems.length}
@@ -1235,13 +1174,13 @@ export const MatrixEntryView: React.FC = () => {
                       🌀 SECTOR SECADORAS / FELPA ({secadoraItems.length} prendas)
                     </th>
                   )}
-                  <th className="px-3 py-2 bg-triton-deep border-l border-triton-slate/50"></th>
-                  <th className="px-4 py-2 xl:sticky xl:right-0 z-30 bg-triton-deep border-l border-triton-slate/50"></th>
+                  <th className="px-3 py-2 bg-[var(--surface-2)] border-l border-[var(--border)]"></th>
+                  <th className="px-4 py-2 xl:sticky xl:right-0 z-30 bg-[var(--surface-2)] border-l border-[var(--border)]"></th>
                 </tr>
               )}
               {/* Nivel 2: Prendas Individuales */}
-              <tr className="border-b border-triton-slate/50 text-slate-400 uppercase tracking-wider">
-                <th className="px-4 py-3 sticky left-0 z-30 bg-triton-deep min-w-[200px] font-bold text-white border-r border-triton-slate/50">
+              <tr className="border-b border-[var(--border)] text-slate-400 uppercase tracking-wider">
+                <th className="px-4 py-3 sticky-col z-30 min-w-[200px] font-bold border-r border-[var(--border)]">
                   Hotel / Cliente
                 </th>
                 {desktopVisibleItems.map((item) => (
@@ -1259,25 +1198,25 @@ export const MatrixEntryView: React.FC = () => {
                     </span>
                   </th>
                 ))}
-                <th className="px-3 py-3 text-right min-w-[90px] font-bold text-cyan-400 border-l border-triton-slate/50 bg-triton-deep">
+                <th className="px-3 py-3 text-right min-w-[90px] font-bold text-[var(--aqua)] border-l border-[var(--border)]">
                   Total Fila
                 </th>
-                <th className="px-4 py-3 text-center xl:sticky xl:right-0 z-30 bg-triton-deep min-w-[215px] font-bold text-white border-l border-triton-slate/50">
+                <th className="px-4 py-3 text-center xl:sticky xl:right-0 z-30 bg-[var(--surface-2)] min-w-[215px] font-bold border-l border-[var(--border)]">
                   Check / Conciliar Remito
                 </th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-triton-slate/40 bg-triton-navy/40">
+            <tbody className="divide-y divide-[var(--border)]">
               {loading ? (
                 <tr>
-                  <td colSpan={desktopVisibleItems.length + 3} className="px-4 py-16 text-center text-slate-400">
+                  <td colSpan={desktopVisibleItems.length + 3} className="px-4 py-16 text-center text-[var(--muted)]">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-brand-500 border-t-transparent mb-3" />
                     <p className="text-xs font-semibold">Cargando matriz operativa en tiempo real...</p>
                   </td>
                 </tr>
               ) : (
-                filteredHoteles.map((hotel) => {
+                filteredHoteles.map((hotel, hIdx) => {
                   const rowTotal = getRowTotal(hotel.id);
                   const despacho = despachosByHotel[hotel.id];
                   const isEntregado = despacho?.estado === 'entregado';
@@ -1287,7 +1226,7 @@ export const MatrixEntryView: React.FC = () => {
                   return (
                     <tr
                       key={hotel.id}
-                      className={`hover:bg-triton-deep/40 transition-colors ${
+                      className={`transition-colors ${
                         isLocked
                           ? 'bg-emerald-950/10 opacity-90'
                           : rowTotal > 0
@@ -1296,9 +1235,12 @@ export const MatrixEntryView: React.FC = () => {
                       }`}
                     >
                       {/* Nombre del Hotel (Sticky izquierda) */}
-                      <td className="px-4 py-2 sticky left-0 z-10 bg-triton-navy font-bold text-slate-200 border-r border-triton-slate/50">
+                      <td className="px-4 py-2 sticky-col z-10 font-bold border-r border-[var(--border)]">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="truncate">{hotel.nombre}</span>
+                          <span className="truncate flex items-center">
+                            <span className={`hotel-dot c${hIdx % 5}`} />
+                            {hotel.nombre}
+                          </span>
                           {isLocked && (
                             <span
                               title="Pedido entregado por el repartidor (Edición bloqueada)"
@@ -1318,7 +1260,7 @@ export const MatrixEntryView: React.FC = () => {
                         const isSavedThis = savedCells.has(cellKey);
 
                         return (
-                          <td key={item.id} className="p-1 text-center border-r border-triton-slate/50/40">
+                          <td key={item.id} className="p-1 text-center border-r border-[var(--border)]/40">
                             <input
                               type="number"
                               min="0"
@@ -1332,14 +1274,14 @@ export const MatrixEntryView: React.FC = () => {
                                   (e.target as HTMLElement).blur();
                                 }
                               }}
-                              className={`w-full py-1.5 px-2 text-center rounded-lg border text-xs font-bold transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                              className={`transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                                 isSavedThis
-                                  ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200 ring-2 ring-emerald-400/50'
+                                  ? '!bg-emerald-950/80 !border-emerald-400 !text-emerald-200 ring-2 ring-emerald-400/50'
                                   : isSavingThis
-                                  ? 'bg-brand-950 border-brand-400 text-brand-200 ring-2 ring-brand-400/50 animate-pulse'
+                                  ? '!bg-brand-950 !border-brand-400 !text-brand-200 ring-2 ring-brand-400/50 animate-pulse'
                                   : qty > 0
-                                  ? 'bg-brand-950/80 border-brand-700 text-white focus:ring-2 focus:ring-brand-400'
-                                  : 'bg-triton-deep border-triton-slate/50 text-slate-400 hover:border-slate-500 focus:border-triton-aqua focus:text-white'
+                                  ? '!border-[var(--aqua)]/60 font-bold'
+                                  : ''
                               }`}
                             />
                           </td>
@@ -1347,37 +1289,35 @@ export const MatrixEntryView: React.FC = () => {
                       })}
 
                       {/* Total de Fila */}
-                      <td className="px-3 py-2 text-right bg-triton-navy font-black text-cyan-300 border-l border-triton-slate/50">
+                      <td className="px-3 py-2 text-right row-total font-black border-l border-[var(--border)] numeric">
                         {formatNumber(rowTotal)}
                       </td>
 
                       {/* Check de Validación / Conciliar con Remito (Sticky derecha en pantallas amplias) */}
-                      <td className="px-3 py-2 xl:sticky xl:right-0 z-10 bg-triton-navy border-l border-triton-slate/50">
+                      <td className="px-3 py-2 xl:sticky xl:right-0 z-10 bg-[var(--surface)] border-l border-[var(--border)]">
                         <div className="flex items-center justify-between gap-1.5">
                           {/* Estado actual */}
                           <div className="flex-1 min-w-0">
                             {!despacho || despacho.estado === 'pendiente' ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400 bg-triton-deep border border-triton-slate/50 px-2 py-0.5 rounded-full">
-                                Pendiente
-                              </span>
+                              <span className="status gray">Pendiente</span>
                             ) : despacho.estado === 'validado_ok' ? (
                               <button
                                 type="button"
                                 onClick={() => setModalDespacho(despacho)}
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/60 px-2 py-0.5 rounded-full hover:bg-emerald-900/80 transition-colors"
+                                className="status green hover:opacity-85 transition-opacity"
                                 title="Ver detalle conciliado"
                               >
-                                <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                                <CheckCircle2 className="w-3 h-3 shrink-0" />
                                 <span className="truncate">Validado OK</span>
                               </button>
                             ) : despacho.estado === 'validado_con_diferencia' ? (
                               <button
                                 type="button"
                                 onClick={() => setModalDespacho(despacho)}
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-300 bg-amber-950/80 border border-amber-700/60 px-2 py-0.5 rounded-full hover:bg-amber-900/80 transition-colors"
+                                className="status amber hover:opacity-85 transition-opacity"
                                 title="Ver diferencias detectadas contra el remito"
                               >
-                                <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
+                                <AlertTriangle className="w-3 h-3 shrink-0" />
                                 <span className="truncate">
                                   Alerta Dif. ({despacho.diferencia_prendas > 0 ? `+${despacho.diferencia_prendas}` : despacho.diferencia_prendas})
                                 </span>
@@ -1386,10 +1326,10 @@ export const MatrixEntryView: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setModalDespacho(despacho)}
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-cyan-300 bg-cyan-950/80 border border-cyan-700/60 px-2 py-0.5 rounded-full hover:bg-cyan-900/80 transition-colors"
+                                className="status blue hover:opacity-85 transition-opacity"
                                 title="Pedido entregado por el repartidor"
                               >
-                                <Truck className="w-3 h-3 text-cyan-400 shrink-0" />
+                                <Truck className="w-3 h-3 shrink-0" />
                                 <span className="truncate">Entregado</span>
                               </button>
                             )}
@@ -1401,21 +1341,21 @@ export const MatrixEntryView: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleReopenHotel(hotel)}
-                                className="px-2 py-1 rounded-lg bg-triton-deep hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-bold flex items-center gap-1 border border-slate-700 shrink-0"
+                                className="px-2 py-1 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--surface-3)] text-[var(--text)] text-[11px] font-bold flex items-center gap-1 border border-[var(--border)] shrink-0"
                                 title="Reabrir edición (Solo Admin)"
                               >
                                 <Unlock className="w-3 h-3" />
                                 <span>Reabrir</span>
                               </button>
                             ) : (
-                              <span className="text-[10px] text-slate-500 font-semibold px-1">Cerrado</span>
+                              <span className="text-[11px] text-[var(--muted)] font-semibold px-1">Cerrado</span>
                             )
                           ) : (
                             <button
                               type="button"
                               onClick={() => handleValidarHotel(hotel)}
                               disabled={isValidatingThis}
-                              className="px-2.5 py-1 rounded-lg bg-triton-teal hover:bg-triton-teal-light disabled:opacity-50 text-white text-[10px] font-bold flex items-center gap-1 shadow-sm transition-all shrink-0"
+                              className="px-2.5 py-1 rounded-lg bg-triton-teal hover:bg-triton-teal-light disabled:opacity-50 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition-all shrink-0"
                               title="Comparar carga con el Remito del Hotel y enviar alerta/muestra al Repartidor"
                             >
                               <ClipboardCheck className={`w-3 h-3 ${isValidatingThis ? 'animate-spin' : ''}`} />
@@ -1432,23 +1372,23 @@ export const MatrixEntryView: React.FC = () => {
 
             {/* Fila Inferior con Totales Generales */}
             {!loading && (
-              <tfoot className="bg-triton-deep sticky bottom-0 z-20 border-t-2 border-triton-slate/50 font-bold">
+              <tfoot className="bg-[var(--surface-2)] sticky bottom-0 z-20 border-t-2 border-[var(--border)] font-bold">
                 <tr>
-                  <td className="px-4 py-3 sticky left-0 z-30 bg-triton-deep text-white border-r border-triton-slate/50 uppercase tracking-wider text-xs">
+                  <td className="px-4 py-3 sticky-col z-30 bg-[var(--surface-2)] border-r border-[var(--border)] uppercase tracking-wider text-xs font-extrabold">
                     TOTAL GENERAL DEL DÍA
                   </td>
                   {desktopVisibleItems.map((item) => {
                     const colTotal = getColumnTotal(item.id);
                     return (
-                      <td key={item.id} className="px-3 py-3 text-center text-slate-200 border-r border-triton-slate/50/40 font-extrabold">
+                      <td key={item.id} className="px-3 py-3 text-center border-r border-[var(--border)]/40 font-extrabold numeric">
                         {formatNumber(colTotal)}
                       </td>
                     );
                   })}
-                  <td className="px-3 py-3 text-right bg-triton-deep text-emerald-400 border-l border-triton-slate/50 text-sm font-black">
+                  <td className="px-3 py-3 text-right bg-[var(--surface-2)] text-[var(--green)] border-l border-[var(--border)] text-sm font-black numeric">
                     {formatNumber(grandTotal)}
                   </td>
-                  <td className="px-4 py-3 text-center xl:sticky xl:right-0 z-30 bg-triton-deep text-slate-400 border-l border-triton-slate/50 text-[10px]">
+                  <td className="px-4 py-3 text-center xl:sticky xl:right-0 z-30 bg-[var(--surface-2)] text-[var(--muted)] border-l border-[var(--border)] text-xs">
                     {Object.values(despachosByHotel).filter((d) => d.estado !== 'pendiente').length} conciliados
                   </td>
                 </tr>
@@ -1456,7 +1396,20 @@ export const MatrixEntryView: React.FC = () => {
             )}
           </table>
         </div>
-      </div>
+        <div className="matrix-footer">
+          <span className="flex items-center gap-1.5">
+            <i className="w-2 h-2 rounded-full bg-[var(--green)] inline-block" />
+            {filteredHoteles.length} hoteles activos &bull; {desktopVisibleItems.length} prendas visibles
+          </span>
+          <span className="flex items-center gap-1.5">
+            <i className="w-2 h-2 rounded-full bg-[var(--aqua)] inline-block" />
+            {Object.values(despachosByHotel).filter((d) => d.estado !== 'pendiente').length} despachos conciliados
+          </span>
+          <span className="ml-auto font-mono-tabular">
+            {autoSaveStatus === 'saving' ? 'Guardando...' : 'Sincronizado en vivo'}
+          </span>
+        </div>
+      </article>
 
       {/* Modal de Confirmación y Comparativo Remito vs. Procesado */}
       {modalDespacho && (

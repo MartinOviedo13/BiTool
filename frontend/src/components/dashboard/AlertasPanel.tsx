@@ -31,23 +31,20 @@ const NIVEL_ESTILO: Record<
 
 export const AlertasPanel: React.FC<{ alertas: Alerta[]; loading?: boolean }> = ({ alertas, loading }) => {
   return (
-    <div className="bg-triton-navy/90 rounded-2xl border border-triton-slate/50 p-4 sm:p-5 shadow-md">
-      <div className="flex items-center justify-between mb-4">
+    <article className="card p-4 sm:p-5">
+      <div className="card-head mb-4 items-center">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-triton-teal/15 text-triton-teal dark:text-triton-aqua border border-triton-teal/30">
+          <div className="tele-icon blue">
             <Bell className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">
-              Alertas Automáticas
-            </h3>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400">
-              Señales detectadas sobre los datos del período
-            </p>
+            <h3>Alertas Automáticas</h3>
+            <p>Señales detectadas sobre los datos del período</p>
           </div>
         </div>
         {!loading && (
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-triton-deep border border-triton-slate/50 text-slate-700 dark:text-slate-300">
+          <span className={`status ${alertas.length === 0 ? 'green' : 'amber'}`}>
+            <i className={alertas.length > 0 ? 'pulse' : ''} />
             {alertas.length === 0 ? 'Todo en orden' : `${alertas.length} alerta(s)`}
           </span>
         )}
@@ -102,6 +99,6 @@ export const AlertasPanel: React.FC<{ alertas: Alerta[]; loading?: boolean }> = 
           })}
         </div>
       )}
-    </div>
+    </article>
   );
 };

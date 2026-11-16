@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { LogIn, AlertCircle, Eye, EyeOff, Sun, Moon } from 'lucide-react';
+import { LogIn, AlertCircle, Eye, EyeOff, Sun, Moon, User, Lock } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+
+const QUICK_ROLES = [
+  { label: 'Administrador', user: 'admin' },
+  { label: 'Operario', user: 'operario' },
+  { label: 'Repartidor', user: 'repartidor' },
+  { label: 'Hotel King David', user: 'kingdavid' },
+];
 
 export const LoginView: React.FC = () => {
   const { login } = useAuth();
@@ -26,50 +33,60 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center app-canvas px-4 py-8">
-            {/* Toggle tema claro / oscuro en pantalla de login */}
+    <div className="login-page">
+      <div className="ocean-glow" />
+
+      <div className="login-brand">
+        <div className="logo">
+          <div className="logo-mark">
+            <img src="/logo-triton.jpg" alt="Logo Tritón" />
+          </div>
+          <div>
+            <strong>TRITÓN</strong>
+            <span>Lavadero Industrial</span>
+          </div>
+        </div>
+        <span>Plataforma BI &amp; Trazabilidad B2B</span>
+      </div>
+
+      {/* Toggle tema claro / oscuro en pantalla de login */}
       <button
         type="button"
         onClick={toggleTheme}
         title={theme === 'dark' ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro'}
-        className="absolute top-4 right-4 p-2.5 rounded-xl border border-triton-slate/50 bg-triton-deep text-slate-300 hover:text-white transition-all shadow-md z-10"
+        className="theme-login"
       >
-        {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-triton-teal" />}
+        {theme === 'dark' ? (
+          <Sun className="h-4 w-4 text-amber-400" />
+        ) : (
+          <Moon className="h-4 w-4" />
+        )}
       </button>
 
-      {/* Background ocean radial glow */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-triton-teal/15 rounded-full blur-[130px]" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-triton-deep/40 rounded-full blur-[100px]" />
-      </div>
-
-      <div className="relative w-full max-w-sm">
+      <main className="login-card">
         {/* Banner Institucional Oficial TRITÓN */}
-        <div className="mb-6 text-center">
-          <div className="p-1 rounded-2xl bg-gradient-to-b from-triton-deep to-triton-navy shadow-2xl border border-triton-slate/60 overflow-hidden mb-3">
-            <img
-              src="/banner-triton.png"
-              alt="Tritón Lavadero Industrial"
-              className="w-full h-auto rounded-xl object-cover"
-            />
-          </div>
-          <span className="text-[10px] font-black uppercase tracking-widest text-triton-aqua bg-triton-deep/90 px-3 py-1 rounded-full border border-triton-teal/50 shadow-sm">
-            Plataforma BI & Trazabilidad B2B
-          </span>
+        <div className="mb-4 rounded-xl overflow-hidden border border-[#2d4650] bg-[#0a161c] p-1">
+          <img
+            src="/banner-triton.png"
+            alt="Tritón Lavadero Industrial"
+            className="w-full h-auto rounded-lg object-cover"
+          />
         </div>
 
-        {/* Card */}
-        <div className="bg-triton-deep/90 backdrop-blur-md border border-triton-slate/50 rounded-2xl p-7 shadow-2xl">
-          <h2 className="text-base font-bold text-white mb-5 flex items-center justify-between">
-            <span>Iniciar Sesión</span>
-            <span className="text-xs text-triton-aqua font-semibold">Acceso Seguro</span>
-          </h2>
+        <div className="login-intro">
+          <span className="status blue">
+            <i className="pulse" />
+            Acceso Seguro
+          </span>
+          <h1>Iniciar Sesión</h1>
+          <p>Ingresá tus credenciales para operar en TRITÓN BI.</p>
+        </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
-                Usuario
-              </label>
+        <form onSubmit={handleSubmit} className="login-form">
+          <label>
+            Usuario
+            <div className="login-input-wrap">
+              <User className="w-4 h-4 shrink-0" />
               <input
                 type="text"
                 value={username}
@@ -77,55 +94,69 @@ export const LoginView: React.FC = () => {
                 autoComplete="username"
                 autoFocus
                 placeholder="ej: admin / operario / repartidor / kingdavid"
-                className="w-full bg-triton-navy border border-triton-slate/60 focus:border-triton-aqua rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition-colors"
               />
             </div>
+          </label>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
-                Contraseña
-              </label>
-              <div className="relative">
-                <input
-                  type={showPass ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  className="w-full bg-triton-navy border border-triton-slate/60 focus:border-triton-aqua rounded-xl px-4 py-3 pr-11 text-sm text-white placeholder-slate-500 outline-none transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-triton-aqua transition-colors"
-                >
-                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
+          <label>
+            Contraseña
+            <div className="login-input-wrap">
+              <Lock className="w-4 h-4 shrink-0" />
+              <input
+                type={showPass ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass((v) => !v)}
+                className="text-slate-400 hover:text-[#6fd3c5] transition-colors p-1"
+                aria-label="Mostrar u ocultar contraseña"
+              >
+                {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
+          </label>
 
-            {error && (
-              <div className="flex items-center gap-2 bg-rose-950/60 border border-rose-800 rounded-xl px-4 py-3 text-xs text-rose-300">
-                <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
+          {error && (
+            <div className="flex items-center gap-2 bg-rose-950/70 border border-rose-800 rounded-xl px-3.5 py-2.5 text-xs text-rose-300">
+              <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
-            <button
-              type="submit"
-              disabled={loading || !username || !password}
-              className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-3 bg-triton-aqua hover:bg-triton-aqua-hover active:bg-[#48c0b0] disabled:opacity-40 disabled:cursor-not-allowed text-triton-navy font-black rounded-xl transition-all shadow-lg shadow-triton-aqua/25"
-            >
-              <LogIn className="h-4 w-4" />
-              <span>{loading ? 'Ingresando...' : 'Ingresar al sistema'}</span>
-            </button>
-          </form>
+          <button
+            type="submit"
+            disabled={loading || !username || !password}
+            className="btn primary login-submit"
+          >
+            <LogIn className="h-4 w-4" />
+            <span>{loading ? 'Ingresando...' : 'Ingresar al sistema'}</span>
+          </button>
+        </form>
+
+        <div className="demo-roles">
+          <span>Accesos rápidos por rol</span>
+          <div>
+            {QUICK_ROLES.map((r) => (
+              <button
+                key={r.user}
+                type="button"
+                className={username.trim().toLowerCase() === r.user ? 'active' : ''}
+                onClick={() => setUsername(r.user)}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
         </div>
+      </main>
 
-        <p className="text-center text-xs text-slate-400 mt-6 font-medium">
-          TRITÓN &bull; Poseidón Servicio de Lavandería SRL
-        </p>
-      </div>
+      <footer>
+        <span>TRITÓN &bull; Poseidón Servicio de Lavandería SRL</span>
+      </footer>
     </div>
   );
 };
