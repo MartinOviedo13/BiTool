@@ -33,6 +33,17 @@ import {
   WhatsAppStatus,
   WhatsAppLogEntry,
   WhatsAppQRCodeResponse,
+  BIMetaResponse,
+  BIConfigMetas,
+  BIQueryRequest,
+  BIQueryResponse,
+  BISavedView,
+  BIExecutiveResponse,
+  BIRentabilidadResponse,
+  BICalidadSLAResponse,
+  BIClientesRetencionResponse,
+  BICapacidadForecastResponse,
+  BIQueryFilters,
 } from '../types';
 
 const getApiBase = () => {
@@ -48,6 +59,28 @@ const getApiBase = () => {
 };
 const API_BASE = getApiBase();
 const TOKEN_KEY = 'lavadero_bi_token';
+
+function buildBIParams(params?: {
+  fecha_desde?: string;
+  fecha_hasta?: string;
+  compare?: string;
+  periodo?: string;
+  filters?: BIQueryFilters;
+}): string {
+  if (!params) return '';
+  const sp = new URLSearchParams();
+  if (params.fecha_desde) sp.set('fecha_desde', params.fecha_desde);
+  if (params.fecha_hasta) sp.set('fecha_hasta', params.fecha_hasta);
+  if (params.compare) sp.set('compare', params.compare);
+  if (params.periodo) sp.set('periodo', params.periodo);
+  if (params.filters?.hotel_ids?.length) sp.set('hotel_ids', params.filters.hotel_ids.join(','));
+  if (params.filters?.item_ids?.length) sp.set('item_ids', params.filters.item_ids.join(','));
+  if (params.filters?.sectores?.length) sp.set('sectores', params.filters.sectores.join(','));
+  if (params.filters?.categorias?.length) sp.set('categorias', params.filters.categorias.join(','));
+  if (params.filters?.zonas?.length) sp.set('zonas', params.filters.zonas.join(','));
+  if (params.filters?.segmentos?.length) sp.set('segmentos', params.filters.segmentos.join(','));
+  return sp.toString();
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {};
@@ -101,14 +134,38 @@ export const api = {
 
   // Hoteles
   getHoteles: () => request<Hotel[]>('/hoteles'),
-  createHotel: (data: { nombre: string; telefono_whatsapp?: string; whatsapp_activo?: boolean } | string) => {
+  createHotel: (
+    data:
+      | {
+          nombre: string;
+          telefono_whatsapp?: string;
+          whatsapp_activo?: boolean;
+          zona?: string;
+          segmento?: string;
+          estrellas?: number | null;
+          habitaciones?: number | null;
+        }
+      | string
+  ) => {
     const payload = typeof data === 'string' ? { nombre: data } : data;
     return request<Hotel>('/hoteles', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   },
-  updateHotel: (id: number, data: { nombre?: string; activo?: boolean; telefono_whatsapp?: string; whatsapp_activo?: boolean }) =>
+  updateHotel: (
+    id: number,
+    data: {
+      nombre?: string;
+      activo?: boolean;
+      telefono_whatsapp?: string;
+      whatsapp_activo?: boolean;
+      zona?: string;
+      segmento?: string;
+      estrellas?: number | null;
+      habitaciones?: number | null;
+    }
+  ) =>
     request<Hotel>(`/hoteles/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -142,13 +199,39 @@ export const api = {
     }),
 
   // Items / Prendas
-  getItems: () => request<Item[]>('/items'),
-  createItem: (data: { nombre: string; precio_unitario?: number | null; se_factura?: boolean; sector?: 'planchado' | 'secadora'; activo?: boolean }) =>
+  getItems: (all = false) => request<Item[]>(`/items${all ? '?all=true' : ''}`),
+  createItem: (data: {
+    nombre: string;
+    precio_unitario?: number | null;
+    costo_quimico?: number;
+    costo_energia?: number;
+    costo_mano_obra?: number;
+    se_factura?: boolean;
+    sector?: 'planchado' | 'secadora';
+    categoria?: string;
+    peso_kg?: number;
+    activo?: boolean;
+  }) =>
     request<Item>('/items', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
-  updateItem: (id: number, data: { nombre?: string; precio_unitario?: number | null; se_factura?: boolean; sector?: 'planchado' | 'secadora'; activo?: boolean }) =>
+  updateItem: (
+    id: number,
+    data: {
+      nombre?: string;
+      precio_unitario?: number | null;
+      costo_quimico?: number;
+      costo_energia?: number;
+      costo_mano_obra?: number;
+      se_factura?: boolean;
+      sector?: 'planchado' | 'secadora';
+      categoria?: string;
+      peso_kg?: number;
+      activo?: boolean;
+      vigente_desde?: string;
+    }
+  ) =>
     request<Item>(`/items/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -260,7 +343,7 @@ importPreview: (file: File) => {
   // IA
   askIA: (mensaje: string, rango?: { fecha_desde?: string; fecha_hasta?: string }, historial?: { role: 'user' | 'assistant'; content: string }[]) => request<IAAskResponse>('/ia/ask', { method: 'POST', body: JSON.stringify({ mensaje, ...rango, historial }), }),
 
-  // ExportaciÃ³n
+  // Exportación autenticada
   exportarCSV: async (params?: { fecha_desde?: string; fecha_hasta?: string; item_id?: number; orden?: string; limit?: number }) => {
     const searchParams = new URLSearchParams();
     if (params?.fecha_desde) searchParams.set('fecha_desde', params.fecha_desde);
@@ -269,7 +352,11 @@ importPreview: (file: File) => {
     if (params?.orden) searchParams.set('orden', params.orden);
     if (params?.limit) searchParams.set('limit', params.limit.toString());
     const qs = searchParams.toString();
-    const res = await fetch(`${API_BASE}/analisis/exportar.csv${qs ? `?${qs}` : ''}`);
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${API_BASE}/analisis/exportar.csv${qs ? `?${qs}` : ''}`, { headers });
     if (!res.ok) throw new Error('No se pudo generar el reporte');
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
@@ -281,6 +368,100 @@ importPreview: (file: File) => {
     a.remove();
     URL.revokeObjectURL(url);
   },
+
+  // ── Suite Business Intelligence v2 ────────────────────────────────────
+  getBIMeta: () => request<BIMetaResponse>('/api/bi/meta'),
+  getBIConfig: () => request<BIConfigMetas>('/api/bi/config'),
+  updateBIConfig: (data: BIConfigMetas) =>
+    request<BIConfigMetas>('/api/bi/config', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  queryBI: (data: BIQueryRequest) =>
+    request<BIQueryResponse>('/api/bi/query', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  exportBI: async (data: { format: 'xlsx' | 'csv'; title?: string; query: BIQueryRequest }) => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/api/bi/export`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('No se pudo exportar el reporte BI');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `triton_bi_${new Date().toISOString().slice(0, 10)}.${data.format === 'csv' ? 'csv' : 'xlsx'}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  getBIExecutive: (params?: {
+    fecha_desde?: string;
+    fecha_hasta?: string;
+    compare?: 'none' | 'previous_period' | 'year_over_year';
+    periodo?: 'diario' | 'semanal' | 'mensual';
+    filters?: BIQueryFilters;
+  }) => {
+    const qs = buildBIParams(params);
+    return request<BIExecutiveResponse>(`/api/bi/executive${qs ? `?${qs}` : ''}`);
+  },
+  getBIRentabilidad: (params?: { fecha_desde?: string; fecha_hasta?: string; filters?: BIQueryFilters }) => {
+    const qs = buildBIParams(params);
+    return request<BIRentabilidadResponse>(`/api/bi/rentabilidad${qs ? `?${qs}` : ''}`);
+  },
+  getBICalidadSLA: (params?: { fecha_desde?: string; fecha_hasta?: string; filters?: BIQueryFilters }) => {
+    const qs = buildBIParams(params);
+    return request<BICalidadSLAResponse>(`/api/bi/calidad-sla${qs ? `?${qs}` : ''}`);
+  },
+  getBIClientesRetencion: (params?: { fecha_desde?: string; fecha_hasta?: string; filters?: BIQueryFilters }) => {
+    const qs = buildBIParams(params);
+    return request<BIClientesRetencionResponse>(`/api/bi/clientes-retencion${qs ? `?${qs}` : ''}`);
+  },
+  getBICapacidadForecast: (params?: {
+    fecha_desde?: string;
+    fecha_hasta?: string;
+    horizonte?: 7 | 15 | 30;
+    temporada?: 'auto' | 'alta' | 'media' | 'baja';
+    filters?: BIQueryFilters;
+  }) => {
+    const sp = new URLSearchParams(buildBIParams(params));
+    if (params?.horizonte) sp.set('horizonte', String(params.horizonte));
+    if (params?.temporada) sp.set('temporada', params.temporada);
+    const qs = sp.toString();
+    return request<BICapacidadForecastResponse>(`/api/bi/capacidad-forecast${qs ? `?${qs}` : ''}`);
+  },
+  listBIViews: (pinnedOnly = false) =>
+    request<BISavedView[]>(`/api/bi/views${pinnedOnly ? '?pinned=true' : ''}`),
+  createBIView: (data: {
+    nombre: string;
+    descripcion?: string;
+    tipo?: 'explorer' | 'ai_artifact';
+    config: Record<string, unknown>;
+    pinned_dashboard?: boolean;
+  }) =>
+    request<BISavedView>('/api/bi/views', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateBIView: (
+    id: number,
+    data: { nombre?: string; descripcion?: string; config?: Record<string, unknown>; pinned_dashboard?: boolean }
+  ) =>
+    request<BISavedView>(`/api/bi/views/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteBIView: (id: number) =>
+    request<void>(`/api/bi/views/${id}`, {
+      method: 'DELETE',
+    }),
 
   // Portal B2B (Envios / Remitos)
   createEnvio: (data: CreateEnvioRequest, hotelId?: number) => {

@@ -29,7 +29,9 @@ import {
   Maximize2,
   Check,
   Printer,
+  Pin,
 } from 'lucide-react';
+import { api } from '../../api/client';
 import { IAArtifact } from '../../types';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 
@@ -52,6 +54,22 @@ export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
   );
   const [selectedSheetIdx, setSelectedSheetIdx] = useState<number>(0);
   const [downloaded, setDownloaded] = useState<boolean>(false);
+  const [pinned, setPinned] = useState<boolean>(false);
+
+  const handlePinToDashboard = async () => {
+    try {
+      await api.createBIView({
+        nombre: artifact.title || 'Widget IA',
+        descripcion: artifact.subtitle || 'Fijado desde Asistente IA',
+        tipo: 'ai_artifact',
+        config: artifact as unknown as Record<string, unknown>,
+        pinned_dashboard: true,
+      });
+      setPinned(true);
+    } catch (e) {
+      console.error('Error fijando artefacto al dashboard:', e);
+    }
+  };
 
   const captionId = useId();
 
@@ -577,6 +595,22 @@ export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
           >
             <Printer className="h-3 w-3 text-cyan-400" />
             <span className="hidden sm:inline">Dossier PDF</span>
+          </button>
+
+          {/* Fijar al Dashboard BI */}
+          <button
+            type="button"
+            onClick={() => void handlePinToDashboard()}
+            disabled={pinned}
+            className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold flex items-center gap-1 border transition-colors ${
+              pinned
+                ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
+                : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800'
+            }`}
+            title="Fijar este gráfico al Dashboard Ejecutivo"
+          >
+            <Pin className="h-3 w-3 text-triton-aqua" />
+            <span className="hidden sm:inline">{pinned ? 'Fijado' : 'Fijar al BI'}</span>
           </button>
 
           {/* Abrir en Canvas */}

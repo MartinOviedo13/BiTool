@@ -91,6 +91,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, models.LoginResponse{
+		ID:          user.ID,
 		Token:       signed,
 		Rol:         user.Rol,
 		Username:    user.Username,

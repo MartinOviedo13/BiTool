@@ -32,11 +32,26 @@ func parseAllowedOrigins() []string {
 }
 
 func isLocalNetworkOrigin(origin string) bool {
-	return strings.HasPrefix(origin, "http://localhost:") ||
+	if strings.HasPrefix(origin, "http://localhost:") ||
 		strings.HasPrefix(origin, "http://127.0.0.1:") ||
 		strings.HasPrefix(origin, "http://192.168.") ||
-		strings.HasPrefix(origin, "http://10.") ||
-		strings.HasPrefix(origin, "http://172.")
+		strings.HasPrefix(origin, "http://10.") {
+		return true
+	}
+	// RFC1918 exacto para 172.16.0.0/12 (172.16.x.x - 172.31.x.x)
+	if strings.HasPrefix(origin, "http://172.") {
+		rest := strings.TrimPrefix(origin, "http://172.")
+		dotIdx := strings.IndexByte(rest, '.')
+		if dotIdx > 0 {
+			octet := rest[:dotIdx]
+			if len(octet) == 2 && ((octet[0] == '1' && octet[1] >= '6' && octet[1] <= '9') ||
+				(octet[0] == '2' && octet[1] >= '0' && octet[1] <= '9') ||
+				(octet[0] == '3' && (octet[1] == '0' || octet[1] == '1'))) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func withCORSOrigins(allowedOrigins []string) func(http.Handler) http.Handler {
@@ -49,21 +64,16 @@ func withCORSOrigins(allowedOrigins []string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := strings.TrimSpace(r.Header.Get("Origin"))
-			isMCP := strings.HasPrefix(r.URL.Path, "/api/mcp")
 
 			if origin != "" {
 				_, ok := allowedSet[origin]
 				_, allowAll := allowedSet["*"]
-				isVercel := strings.HasSuffix(origin, ".vercel.app")
-				isGoogle := strings.HasSuffix(origin, ".google.com") || origin == "https://gemini.google.com"
 
-				if ok || allowAll || isVercel || isGoogle || isMCP || (allowLAN && isLocalNetworkOrigin(origin)) {
+				if ok || allowAll || (allowLAN && isLocalNetworkOrigin(origin)) {
 					w.Header().Set("Access-Control-Allow-Origin", origin)
 					w.Header().Set("Access-Control-Allow-Credentials", "true")
 					w.Header().Set("Vary", "Origin")
 				}
-			} else if isMCP {
-				w.Header().Set("Access-Control-Allow-Origin", "*")
 			}
 
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept, Cache-Control, Last-Event-ID, mcp-session-id, Mcp-Session-Id, mcp-protocol-version, x-goog-api-key, x-mcp-api-key")

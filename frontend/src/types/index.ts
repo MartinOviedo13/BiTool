@@ -4,14 +4,23 @@ export interface Hotel {
   activo: boolean;
   telefono_whatsapp?: string | null;
   whatsapp_activo?: boolean;
+  zona?: string;
+  segmento?: string;
+  estrellas?: number | null;
+  habitaciones?: number | null;
 }
 
 export interface Item {
   id: number;
   nombre: string;
   precio_unitario: number | null;
+  costo_quimico?: number;
+  costo_energia?: number;
+  costo_mano_obra?: number;
   se_factura: boolean;
   sector?: 'planchado' | 'secadora';
+  categoria?: string;
+  peso_kg?: number;
   activo?: boolean;
 }
 
@@ -276,13 +285,20 @@ export interface FichaHotel360 {
   hotel_id: number;
   hotel_nombre: string;
   activo: boolean;
+  zona?: string;
+  segmento?: string;
+  habitaciones?: number | null;
   fecha_desde: string;
   fecha_hasta: string;
   total_prendas: number;
   prendas_facturables: number;
   prendas_relavadas: number;
   prendas_rotas: number;
+  kilos_estimados?: number;
   facturacion_estimada: number;
+  costo_total?: number;
+  margen_neto?: number;
+  margen_pct?: number;
   tasa_relavado: number;
   tasa_rotura: number;
   tasa_relavado_promedio_total: number;
@@ -569,6 +585,420 @@ export interface WhatsAppQRCodeResponse {
   numero?: string;
   instancia: string;
   mensaje?: string;
+}
+
+// ── Suite Business Intelligence v2 ──────────────────────────────────────
+
+export interface BIConfigMetas {
+  capacidad_diaria_planchado: number;
+  capacidad_diaria_secadora: number;
+  capacidad_diaria_kilos: number;
+  meta_facturacion_mensual: number;
+  meta_margen_pct: number;
+  umbral_relavado_pct: number;
+  umbral_rotura_pct: number;
+  umbral_concentracion_pct: number;
+  sla_objetivo_horas: number;
+  rendimiento_prendas_hora: number;
+}
+
+export interface BIDimensionInfo {
+  id: string;
+  label: string;
+  group: string;
+}
+
+export interface BIMetricInfo {
+  id: string;
+  label: string;
+  format: 'currency' | 'number' | 'percent' | 'kg' | 'hours' | string;
+  group: string;
+}
+
+export interface BIMetaResponse {
+  dimensions: BIDimensionInfo[];
+  metrics: BIMetricInfo[];
+  min_fecha: string | null;
+  max_fecha: string | null;
+  ultimo_mes_desde: string | null;
+  ultimo_mes_hasta: string | null;
+  zonas: string[];
+  segmentos: string[];
+  categorias: string[];
+  sectores: string[];
+  config: BIConfigMetas;
+  total_registros: number;
+}
+
+export interface BIQueryFilters {
+  hotel_ids?: number[];
+  item_ids?: number[];
+  sectores?: string[];
+  categorias?: string[];
+  zonas?: string[];
+  segmentos?: string[];
+}
+
+export interface BIQueryRequest {
+  fecha_desde?: string;
+  fecha_hasta?: string;
+  compare?: 'none' | 'previous_period' | 'year_over_year';
+  dimensions: string[];
+  pivot_dimension?: string;
+  metrics: string[];
+  filters?: BIQueryFilters;
+  sort_by?: string;
+  sort_dir?: 'ASC' | 'DESC';
+  limit?: number;
+}
+
+export interface BIPivotMatrix {
+  row_dimension: string;
+  col_dimension: string;
+  metric: string;
+  row_keys: string[];
+  col_keys: string[];
+  cells: Record<string, Record<string, number>>;
+  row_totals: Record<string, number>;
+  col_totals: Record<string, number>;
+  grand_total: number;
+  min_val: number;
+  max_val: number;
+}
+
+export interface BIQueryResponse {
+  periodo_actual: [string, string];
+  periodo_anterior?: [string, string];
+  dimensions: string[];
+  metrics: string[];
+  rows: Record<string, string | number>[];
+  totals: Record<string, number>;
+  comparison_totals?: Record<string, number>;
+  deltas?: Record<string, number | null>;
+  pivot?: BIPivotMatrix;
+  row_count: number;
+}
+
+export interface BISavedView {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  tipo: 'explorer' | 'ai_artifact';
+  config: Record<string, unknown>;
+  pinned_dashboard: boolean;
+  created_by?: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BIExecutiveInsight {
+  id: string;
+  severity: 'positive' | 'warning' | 'danger' | 'info';
+  category: string;
+  title: string;
+  detail: string;
+  metric?: string;
+}
+
+export interface BITrendPoint {
+  bucket: string;
+  label: string;
+  facturacion: number;
+  margen_neto: number;
+  prendas_totales: number;
+  prendas_limpias: number;
+  prendas_relavado: number;
+  prendas_rotas: number;
+  kilos_estimados: number;
+  facturacion_prev: number;
+  margen_neto_prev: number;
+  prendas_totales_prev: number;
+}
+
+export interface BIHotelSummaryRow {
+  hotel_id: number;
+  hotel: string;
+  zona: string;
+  segmento: string;
+  prendas_totales: number;
+  prendas_limpias: number;
+  prendas_relavado: number;
+  prendas_rotas: number;
+  kilos_estimados: number;
+  facturacion: number;
+  costo_total: number;
+  margen_neto: number;
+  margen_pct: number;
+  tasa_relavado_pct: number;
+  cuota_fact_pct: number;
+}
+
+export interface BISectorSummary {
+  sector: string;
+  prendas_totales: number;
+  kilos_estimados: number;
+  facturacion: number;
+  margen_neto: number;
+  margen_pct: number;
+  participacion_pct: number;
+}
+
+export interface BIItemSummaryRow {
+  item_id: number;
+  nombre: string;
+  sector: string;
+  categoria: string;
+  prendas_totales: number;
+  prendas_relavado: number;
+  kilos_estimados: number;
+  facturacion: number;
+  costo_total: number;
+  margen_neto: number;
+  margen_pct: number;
+  participacion_pct: number;
+}
+
+export interface BISLASummary {
+  total_remitos: number;
+  remitos_activos: number;
+  remitos_conciliados: number;
+  remitos_con_diferencia: number;
+  exactitud_pct: number;
+  lead_time_promedio_hs: number;
+  cumplimiento_sla_pct: number;
+  ciclos_medidos: number;
+}
+
+export interface BIExecutiveKPIs {
+  facturacion_bruta: number;
+  costo_total: number;
+  margen_neto: number;
+  margen_pct: number;
+  prendas_totales: number;
+  prendas_facturables: number;
+  prendas_relavado: number;
+  prendas_rotas: number;
+  tasa_relavado_pct: number;
+  tasa_rotura_pct: number;
+  kilos_estimados: number;
+  hoteles_activos: number;
+  hoteles_cartera: number;
+  dias_con_actividad: number;
+  promedio_diario_prendas: number;
+  utilizacion_planta_pct: number;
+}
+
+export interface BIExecutiveResponse {
+  fecha_desde: string;
+  fecha_hasta: string;
+  anterior_desde: string;
+  anterior_hasta: string;
+  compare_mode: string;
+  granularidad: string;
+  kpis: BIExecutiveKPIs;
+  kpis_anterior: BIExecutiveKPIs;
+  deltas: Record<string, number | null>;
+  sparklines: Record<string, number[]>;
+  sla: BISLASummary;
+  tendencia: BITrendPoint[];
+  top_hoteles: BIHotelSummaryRow[];
+  sectores: BISectorSummary[];
+  top_items: BIItemSummaryRow[];
+  insights: BIExecutiveInsight[];
+  config: BIConfigMetas;
+}
+
+export interface BIWaterfallStep {
+  label: string;
+  amount: number;
+  type: 'revenue' | 'cost' | 'margin';
+}
+
+export interface BIRentabilidadHotel {
+  hotel_id: number;
+  hotel: string;
+  zona: string;
+  segmento: string;
+  prendas_totales: number;
+  prendas_relavado: number;
+  kilos_estimados: number;
+  facturacion: number;
+  costo_quimico: number;
+  costo_energia: number;
+  costo_mano_obra: number;
+  costo_relavado_extra: number;
+  costo_total: number;
+  margen_neto: number;
+  margen_pct: number;
+  tasa_relavado_pct: number;
+  cuadrante: 'Estrella' | 'Vaca Lechera' | 'En Riesgo' | 'A Revisar' | string;
+}
+
+export interface BIRentabilidadResponse {
+  fecha_desde: string;
+  fecha_hasta: string;
+  facturacion_total: number;
+  costo_quimico: number;
+  costo_energia: number;
+  costo_mano_obra: number;
+  costo_relavado_extra: number;
+  costo_total: number;
+  margen_neto: number;
+  margen_pct: number;
+  waterfall: BIWaterfallStep[];
+  hoteles: BIRentabilidadHotel[];
+  items: BIItemSummaryRow[];
+  sectores: BISectorSummary[];
+  meta_margen_pct: number;
+}
+
+export interface BICalidadHotelRow {
+  hotel_id: number;
+  hotel: string;
+  prendas_totales: number;
+  prendas_relavado: number;
+  prendas_rotas: number;
+  tasa_relavado_pct: number;
+  tasa_rotura_pct: number;
+  costo_relavado_extra: number;
+  total_remitos: number;
+  remitos_con_diferencia: number;
+  diferencia_acumulada: number;
+}
+
+export interface BICalidadItemRow {
+  item_id: number;
+  item: string;
+  sector: string;
+  prendas_totales: number;
+  prendas_relavado: number;
+  prendas_rotas: number;
+  tasa_relavado_pct: number;
+  tasa_rotura_pct: number;
+}
+
+export interface BICicloSLARow {
+  envio_id: number;
+  fecha: string;
+  hotel: string;
+  codigo_qr: string;
+  numero_remito?: string | null;
+  estado_envio: string;
+  estado_conciliacion: string;
+  total_declarado: number;
+  total_procesado: number;
+  diferencia_prendas: number;
+  horas_hasta_retiro?: number | null;
+  horas_en_planta?: number | null;
+  horas_ciclo_total?: number | null;
+  cumple_sla?: boolean | null;
+}
+
+export interface BICalidadSLAResponse {
+  fecha_desde: string;
+  fecha_hasta: string;
+  total_prendas: number;
+  total_relavado: number;
+  total_rotas: number;
+  tasa_relavado_pct: number;
+  tasa_rotura_pct: number;
+  costo_relavado_extra: number;
+  umbral_relavado_pct: number;
+  umbral_rotura_pct: number;
+  sla_objetivo_horas: number;
+  sla: BISLASummary;
+  tendencia_calidad: BITrendPoint[];
+  por_hotel: BICalidadHotelRow[];
+  por_item: BICalidadItemRow[];
+  ciclos_recientes: BICicloSLARow[];
+}
+
+export interface BIParetoHotelRow {
+  pos: number;
+  hotel_id: number;
+  hotel: string;
+  zona: string;
+  segmento: string;
+  facturacion: number;
+  margen_neto: number;
+  prendas_totales: number;
+  participacion_pct: number;
+  acumulado_pct: number;
+  clase_abc: 'A' | 'B' | 'C' | string;
+}
+
+export interface BIChurnHotelRow {
+  hotel_id: number;
+  hotel: string;
+  zona: string;
+  segmento: string;
+  facturacion_actual: number;
+  facturacion_anterior: number;
+  prendas_actual: number;
+  prendas_anterior: number;
+  delta_fact_pct: number | null;
+  ultima_actividad: string | null;
+  dias_inactivo: number | null;
+  estado_salud: string;
+}
+
+export interface BIClientesRetencionResponse {
+  fecha_desde: string;
+  fecha_hasta: string;
+  total_activos_cartera: number;
+  con_movimiento: number;
+  sin_movimiento: number;
+  concentracion_top3_pct: number;
+  clientes_clase_a: number;
+  clientes_en_riesgo: number;
+  pareto: BIParetoHotelRow[];
+  radar_retencion: BIChurnHotelRow[];
+}
+
+export interface BIHeatmapDay {
+  dow: number;
+  dia: string;
+  muestras_dias: number;
+  prom_planchado: number;
+  prom_secadora: number;
+  prom_total_prendas: number;
+  prom_kilos: number;
+  util_planchado_pct: number;
+  util_secadora_pct: number;
+  util_kilos_pct: number;
+}
+
+export interface BIForecastDay {
+  fecha: string;
+  dia: string;
+  es_fin_de_semana: boolean;
+  prendas_estimadas: number;
+  kilos_estimados: number;
+  horas_hombre: number;
+  operarios_sugeridos: number;
+  utilizacion_pct: number;
+}
+
+export interface BICapacidadForecastResponse {
+  fecha_desde: string;
+  fecha_hasta: string;
+  horizonte_dias: number;
+  factor_estacional: number;
+  temporada: string;
+  tiene_historial: boolean;
+  capacidad_planchado: number;
+  capacidad_secadora: number;
+  capacidad_kilos: number;
+  rendimiento_prendas_hora: number;
+  heatmap: BIHeatmapDay[];
+  forecast: BIForecastDay[];
+  total_prendas_proy: number;
+  total_kilos_proy: number;
+  litros_detergente: number;
+  litros_blanqueador: number;
+  litros_suavizante: number;
+  pico_operarios: number;
+  dias_sobrecarga: number;
 }
 
 

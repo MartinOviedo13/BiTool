@@ -39,8 +39,11 @@ func (a *App) fichaHotel360(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var hotel models.Hotel
-	err = a.db.QueryRow(r.Context(), "SELECT id, nombre, activo FROM hoteles WHERE id = $1", hotelID).
-		Scan(&hotel.ID, &hotel.Nombre, &hotel.Activo)
+	err = a.db.QueryRow(r.Context(), `
+		SELECT id, nombre, activo, COALESCE(NULLIF(zona, ''), 'Sin zona'), COALESCE(NULLIF(segmento, ''), 'Hotel'), habitaciones
+		FROM hoteles WHERE id = $1
+	`, hotelID).
+		Scan(&hotel.ID, &hotel.Nombre, &hotel.Activo, &hotel.Zona, &hotel.Segmento, &hotel.Habitaciones)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "Hotel no encontrado.")
 		return
@@ -57,6 +60,9 @@ func (a *App) fichaHotel360(w http.ResponseWriter, r *http.Request) {
 		HotelID:          hotel.ID,
 		HotelNombre:      hotel.Nombre,
 		Activo:           hotel.Activo,
+		Zona:             hotel.Zona,
+		Segmento:         hotel.Segmento,
+		Habitaciones:     hotel.Habitaciones,
 		FechaDesde:       desde.Format("2006-01-02"),
 		FechaHasta:       hasta.Format("2006-01-02"),
 		ConsumoPrendas:   []models.ItemConsumoDetalle{},
@@ -65,26 +71,35 @@ func (a *App) fichaHotel360(w http.ResponseWriter, r *http.Request) {
 		EnviosRecientes:  []models.Envio{},
 	}
 
-	// 1. KPIs consolidados del hotel en el rango
+	// 1. KPIs consolidados del hotel en el rango (desde capa semántica SSOT)
 	err = a.db.QueryRow(r.Context(), `
 		SELECT
-			COALESCE(SUM(r.cantidad), 0)::int as limpias,
-			COALESCE(SUM(r.cantidad_relavado), 0)::int as relavados,
-			COALESCE(SUM(r.cantidad_rota), 0)::int as rotas,
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8 as facturacion
-		FROM registros r
-		JOIN items i ON i.id = r.item_id
-		WHERE r.hotel_id = $1
-		  AND r.fecha >= $2 AND r.fecha <= $3
+			COALESCE(SUM(CASE WHEN se_factura THEN cantidad_limpia ELSE 0 END), 0)::int as limpias,
+			COALESCE(SUM(cantidad_relavado), 0)::int as relavados,
+			COALESCE(SUM(cantidad_rota), 0)::int as rotas,
+			COALESCE(SUM(kilos_estimados), 0)::float8 as kilos,
+			COALESCE(SUM(facturacion_bruta), 0)::float8 as facturacion,
+			COALESCE(SUM(costo_total), 0)::float8 as costos,
+			COALESCE(SUM(margen_neto), 0)::float8 as margen
+		FROM vw_bi_produccion_diaria
+		WHERE hotel_id = $1
+		  AND fecha >= $2 AND fecha <= $3
 	`, hotelID, desde, hasta).Scan(
 		&ficha.PrendasFacturables,
 		&ficha.PrendasRelavadas,
 		&ficha.PrendasRotas,
+		&ficha.KilosEstimados,
 		&ficha.FacturacionEstimada,
+		&ficha.CostoTotal,
+		&ficha.MargenNeto,
 	)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Error calculando metricas del hotel.")
 		return
+	}
+
+	if ficha.FacturacionEstimada > 0 {
+		ficha.MargenPct = (ficha.MargenNeto / ficha.FacturacionEstimada) * 100.0
 	}
 
 	ficha.TotalPrendas = ficha.PrendasFacturables + ficha.PrendasRelavadas + ficha.PrendasRotas
@@ -258,12 +273,23 @@ func (a *App) getEnvioDetallesInternal(ctx context.Context, envioID int) ([]mode
 }
 
 // exportarLiquidacionHotelCSV genera un archivo CSV formal con la liquidación
-// mensual detallada de un hotel para abrir en Excel o archivar.
+// mensual detallada de un hotel para abrir en Excel o archivar (protegido contra IDOR SEC-02).
 func (a *App) exportarLiquidacionHotelCSV(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(claimsKey).(*jwtClaims)
+	if !ok || claims == nil {
+		writeError(w, http.StatusUnauthorized, "No autenticado.")
+		return
+	}
+
 	hotelIDStr := chi.URLParam(r, "id")
 	hotelID, err := strconv.Atoi(hotelIDStr)
 	if err != nil || hotelID <= 0 {
 		writeError(w, http.StatusBadRequest, "ID de hotel invalido.")
+		return
+	}
+
+	if claims.Rol == "cliente" && (claims.HotelID == nil || *claims.HotelID != hotelID) {
+		writeError(w, http.StatusForbidden, "No tienes permisos para exportar la liquidación de este hotel.")
 		return
 	}
 

@@ -156,9 +156,15 @@ func (a *App) createRegistrosBatch(w http.ResponseWriter, r *http.Request) {
 		ON CONFLICT (hotel_id, item_id, fecha)
 		DO UPDATE SET cantidad = EXCLUDED.cantidad, updated_at = now()
 	`
-	deleteStmt := `
+	zeroUpdateStmt := `
+		UPDATE registros
+		SET cantidad = 0, updated_at = now()
+		WHERE hotel_id = $1 AND item_id = $2 AND fecha = $3
+	`
+	cleanupEmptyStmt := `
 		DELETE FROM registros
 		WHERE hotel_id = $1 AND item_id = $2 AND fecha = $3
+		  AND cantidad = 0 AND COALESCE(cantidad_relavado, 0) = 0 AND COALESCE(cantidad_rota, 0) = 0
 	`
 
 	batch := &pgx.Batch{}
@@ -178,7 +184,8 @@ func (a *App) createRegistrosBatch(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if item.Cantidad == 0 {
-			batch.Queue(deleteStmt, item.HotelID, item.ItemID, fecha)
+			batch.Queue(zeroUpdateStmt, item.HotelID, item.ItemID, fecha)
+			batch.Queue(cleanupEmptyStmt, item.HotelID, item.ItemID, fecha)
 			continue
 		}
 

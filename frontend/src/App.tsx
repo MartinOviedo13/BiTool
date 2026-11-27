@@ -1,18 +1,35 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense, lazy } from 'react';
 import { Bot, X } from 'lucide-react';
 import { Navbar, TabId } from './components/layout/Navbar';
-import { DashboardView } from './components/dashboard/DashboardView';
-import { MatrixEntryView } from './components/matrix/MatrixEntryView';
-import { ImportView } from './components/matrix/ImportView';
-import { CatalogView } from './components/catalog/CatalogView';
-import { AIInsightsView } from './components/ai/AIInsightsView';
 import { ChatWidget } from './components/ai/ChatWidget';
 import { LoginView } from './components/auth/LoginView';
-import { PortalHotelView } from './components/portal/PortalHotelView';
-import { AuditoriaView } from './components/portal/AuditoriaView';
-import { EntregasView } from './components/portal/EntregasView';
 import { useAuth } from './contexts/AuthContext';
 import { useRealtime } from './hooks/useRealtime';
+
+const BIWorkspaceView = lazy(() =>
+  import('./components/bi/BIWorkspaceView').then((m) => ({ default: m.BIWorkspaceView }))
+);
+const MatrixEntryView = lazy(() =>
+  import('./components/matrix/MatrixEntryView').then((m) => ({ default: m.MatrixEntryView }))
+);
+const ImportView = lazy(() =>
+  import('./components/matrix/ImportView').then((m) => ({ default: m.ImportView }))
+);
+const CatalogView = lazy(() =>
+  import('./components/catalog/CatalogView').then((m) => ({ default: m.CatalogView }))
+);
+const AIInsightsView = lazy(() =>
+  import('./components/ai/AIInsightsView').then((m) => ({ default: m.AIInsightsView }))
+);
+const PortalHotelView = lazy(() =>
+  import('./components/portal/PortalHotelView').then((m) => ({ default: m.PortalHotelView }))
+);
+const AuditoriaView = lazy(() =>
+  import('./components/portal/AuditoriaView').then((m) => ({ default: m.AuditoriaView }))
+);
+const EntregasView = lazy(() =>
+  import('./components/portal/EntregasView').then((m) => ({ default: m.EntregasView }))
+);
 
 const VALID_TABS_BY_ROLE: Record<string, TabId[]> = {
   admin: ['dashboard', 'matrix', 'auditoria', 'entregas', 'import', 'catalog', 'ai'],
@@ -104,19 +121,27 @@ export function App() {
     <div className="app">
       <Navbar activeTab={activeTab} onTabChange={handleTabChange}>
         <main className="content animate-fade-in">
-          {/* Vistas exclusivas de clientes */}
-          {isCliente && activeTab === 'portal' && <PortalHotelView />}
+          <Suspense
+            fallback={
+              <div className="card p-12 text-center text-sm text-[var(--muted)] animate-pulse">
+                Cargando módulo...
+              </div>
+            }
+          >
+            {/* Vistas exclusivas de clientes */}
+            {isCliente && activeTab === 'portal' && <PortalHotelView />}
 
-          {/* Vistas operativas, auditoría y logística de entregas */}
-          {(isAdmin || isOperario) && activeTab === 'matrix' && <MatrixEntryView />}
-          {(isAdmin || isOperario || isRepartidor) && activeTab === 'auditoria' && <AuditoriaView />}
-          {(isAdmin || isRepartidor) && activeTab === 'entregas' && <EntregasView />}
+            {/* Vistas operativas, auditoría y logística de entregas */}
+            {(isAdmin || isOperario) && activeTab === 'matrix' && <MatrixEntryView />}
+            {(isAdmin || isOperario || isRepartidor) && activeTab === 'auditoria' && <AuditoriaView />}
+            {(isAdmin || isRepartidor) && activeTab === 'entregas' && <EntregasView />}
 
-          {/* Vistas administrativas */}
-          {isAdmin && activeTab === 'dashboard' && <DashboardView />}
-          {isAdmin && activeTab === 'import' && <ImportView />}
-          {isAdmin && activeTab === 'catalog' && <CatalogView />}
-          {isAdmin && activeTab === 'ai' && <AIInsightsView />}
+            {/* Vistas administrativas & Suite BI */}
+            {isAdmin && activeTab === 'dashboard' && <BIWorkspaceView />}
+            {isAdmin && activeTab === 'import' && <ImportView />}
+            {isAdmin && activeTab === 'catalog' && <CatalogView />}
+            {isAdmin && activeTab === 'ai' && <AIInsightsView />}
+          </Suspense>
         </main>
 
         <footer className="border-t border-[var(--border)] bg-[var(--surface)] py-4 px-6 text-xs text-[var(--muted)] mt-auto">

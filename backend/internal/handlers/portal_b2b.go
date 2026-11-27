@@ -301,8 +301,14 @@ func (a *App) listEnvios(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, lista)
 }
 
-// getEnvioByID obtiene un remito/envio por su ID numérico.
+// getEnvioByID obtiene un remito/envio por su ID numérico, validando tenant multi-hotel (SEC-02).
 func (a *App) getEnvioByID(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(claimsKey).(*jwtClaims)
+	if !ok || claims == nil {
+		writeError(w, http.StatusUnauthorized, "No autenticado.")
+		return
+	}
+
 	envioID, err := strconv.Atoi(chi.URLParam(r, "id"))
 	if err != nil || envioID <= 0 {
 		writeError(w, http.StatusBadRequest, "ID de remito invalido.")
@@ -312,6 +318,11 @@ func (a *App) getEnvioByID(w http.ResponseWriter, r *http.Request) {
 	envio, err := a.getEnvioByIDInternal(r.Context(), envioID)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "Remito no encontrado.")
+		return
+	}
+
+	if claims.Rol == "cliente" && (claims.HotelID == nil || envio.HotelID != *claims.HotelID) {
+		writeError(w, http.StatusForbidden, "No tienes permisos para ver este remito.")
 		return
 	}
 

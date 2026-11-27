@@ -171,13 +171,28 @@ func (a *App) RoutesWithAllowedOrigins(allowedOrigins []string) http.Handler {
 		r.Patch("/registros/{id}", a.updateRegistro)
 		r.Delete("/registros/{id}", a.deleteRegistro)
 
-		// Analisis / BI
+		// Analisis / BI (clásico + Motor BI Semántico v2)
 		r.Get("/analisis/resumen", a.resumenGeneral)
 		r.Get("/analisis/metricas-resumen", a.obtenerMetricasResumen)
 		r.Get("/analisis/ranking-hoteles", a.rankingHoteles)
 		r.Get("/analisis/comparar", a.compararPeriodo)
 		r.Get("/analisis/tendencia", a.tendencia)
 		r.Get("/analisis/exportar.csv", a.exportarCSV)
+
+		r.Get("/api/bi/meta", a.biMeta)
+		r.Get("/api/bi/config", a.biGetConfig)
+		r.Put("/api/bi/config", a.biUpdateConfig)
+		r.Post("/api/bi/query", a.biQuery)
+		r.Post("/api/bi/export", a.biExport)
+		r.Get("/api/bi/executive", a.biExecutive)
+		r.Get("/api/bi/rentabilidad", a.biRentabilidad)
+		r.Get("/api/bi/calidad-sla", a.biCalidadSLA)
+		r.Get("/api/bi/clientes-retencion", a.biClientesRetencion)
+		r.Get("/api/bi/capacidad-forecast", a.biCapacidadForecast)
+		r.Get("/api/bi/views", a.biListViews)
+		r.Post("/api/bi/views", a.biCreateView)
+		r.Patch("/api/bi/views/{id}", a.biUpdateView)
+		r.Delete("/api/bi/views/{id}", a.biDeleteView)
 
 		// Alertas e IA
 		r.Get("/alertas", a.alertas)

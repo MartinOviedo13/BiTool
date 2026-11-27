@@ -18,14 +18,17 @@ type Alerta struct {
 
 // AlertaInput agrupa las métricas agregadas para evaluar umbrales de alertas de negocio.
 type AlertaInput struct {
-	Total         int
-	Facturable    int
-	Relavado      int
-	Rotas         int
-	Facturacion   float64
-	SinPrecio     int
-	Concentracion float64
-	Inactivos     []string
+	Total               int
+	Facturable          int
+	Relavado            int
+	Rotas               int
+	Facturacion         float64
+	SinPrecio           int
+	Concentracion       float64
+	Inactivos           []string
+	UmbralRelavadoPct   float64
+	UmbralRoturaPct     float64
+	UmbralConcentracion float64
 }
 
 // evaluarAlertas ejecuta las reglas deterministas de umbrales de relavado, roturas,
@@ -33,29 +36,40 @@ type AlertaInput struct {
 func evaluarAlertas(in AlertaInput) []Alerta {
 	alertas := []Alerta{}
 
-	// Tasa de relavado (> 5%)
+	umbralRel := in.UmbralRelavadoPct
+	if umbralRel <= 0 {
+		umbralRel = 5.0
+	}
+	umbralRot := in.UmbralRoturaPct
+	if umbralRot <= 0 {
+		umbralRot = 2.0
+	}
+	umbralConc := in.UmbralConcentracion
+	if umbralConc <= 0 {
+		umbralConc = 50.0
+	}
+
 	if in.Total > 0 {
-		ratioRelavado := float64(in.Relavado) / float64(in.Total)
-		if ratioRelavado > 0.05 {
+		ratioRelavadoPct := (float64(in.Relavado) / float64(in.Total)) * 100.0
+		if ratioRelavadoPct > umbralRel {
 			alertas = append(alertas, Alerta{
 				ID:        "relavado-alto",
 				Nivel:     "warning",
 				Categoria: "Control de calidad",
 				Titulo:    "Tasa de relavado elevada",
-				Detalle:   fmt.Sprintf("El reproceso alcanza el %.1f%% del volumen, por encima del umbral óptimo del 5%%.", ratioRelavado*100),
-				Accion:    "Auditar el proceso de lavado.",
+				Detalle:   fmt.Sprintf("El reproceso alcanza el %.1f%% del volumen, por encima del umbral óptimo del %.1f%%.", ratioRelavadoPct, umbralRel),
+				Accion:    "Auditar el proceso de lavado y dosificación química.",
 			})
 		}
 
-		// Tasa de roturas / bajas (> 2%)
-		ratioRoturas := float64(in.Rotas) / float64(in.Total)
-		if ratioRoturas > 0.02 {
+		ratioRoturasPct := (float64(in.Rotas) / float64(in.Total)) * 100.0
+		if ratioRoturasPct > umbralRot {
 			alertas = append(alertas, Alerta{
 				ID:        "roturas-altas",
 				Nivel:     "danger",
 				Categoria: "Control de calidad",
 				Titulo:    "Tasa de roturas elevada",
-				Detalle:   fmt.Sprintf("Las prendas rotas o dadas de baja representan el %.1f%% del volumen (umbral máximo 2%%).", ratioRoturas*100),
+				Detalle:   fmt.Sprintf("Las prendas rotas o dadas de baja representan el %.1f%% del volumen (umbral máximo %.1f%%).", ratioRoturasPct, umbralRot),
 				Accion:    "Revisar dosificación química y estado de centrífugas.",
 			})
 		}
@@ -68,7 +82,7 @@ func evaluarAlertas(in AlertaInput) []Alerta {
 			Nivel:     "warning",
 			Categoria: "Tarifario",
 			Titulo:    "Prendas facturables sin precio",
-			Detalle:   fmt.Sprintf("Hay %d prenda(s) facturable(s) sin precio asignado, lo que subestima la facturación.", in.SinPrecio),
+			Detalle:   fmt.Sprintf("Hay %d prenda(s) activa(s) facturable(s) sin precio asignado, lo que subestima la facturación.", in.SinPrecio),
 			Accion:    "Completar precios en Catálogos.",
 		})
 	}
@@ -86,13 +100,13 @@ func evaluarAlertas(in AlertaInput) []Alerta {
 	}
 
 	// Concentración de demanda
-	if in.Concentracion >= 50 {
+	if in.Concentracion >= umbralConc {
 		alertas = append(alertas, Alerta{
 			ID:        "dependencia-fuerte",
 			Nivel:     "info",
 			Categoria: "Concentración de demanda",
 			Titulo:    "Dependencia elevada del principal cliente",
-			Detalle:   fmt.Sprintf("El hotel líder concentra el %.1f%% del volumen. Un riesgo si reduce pedidos.", in.Concentracion),
+			Detalle:   fmt.Sprintf("El hotel líder concentra el %.1f%% del volumen (umbral %.0f%%). Un riesgo si reduce pedidos.", in.Concentracion, umbralConc),
 			Accion:    "Diversificar la cartera de clientes.",
 		})
 	}
@@ -117,9 +131,7 @@ func evaluarAlertas(in AlertaInput) []Alerta {
 	return alertas
 }
 
-// alertas evalúa heurísticas de negocio sobre el rango indicado y devuelve una
-// lista de alertas automáticas (relavado alto, roturas, tarifario incompleto,
-// hoteles inactivos y concentración de demanda).
+// alertas evalúa heurísticas de negocio sobre la capa semántica SSOT y umbrales configurados.
 func (a *App) alertas(w http.ResponseWriter, r *http.Request) {
 	fechaDesde, fechaHasta, err := requiredDateRangeParams(r)
 	if err != nil {
@@ -127,31 +139,37 @@ func (a *App) alertas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 1) Resumen del período: total, facturable, relavado, rotas y facturación.
+	// Umbrales configurables desde bi_config_metas
+	umbralRel, umbralRot, umbralConc := 5.0, 2.0, 50.0
+	_ = a.db.QueryRow(r.Context(), `
+		SELECT umbral_relavado_pct::float8, umbral_rotura_pct::float8, umbral_concentracion_pct::float8
+		FROM bi_config_metas WHERE id = 1
+	`).Scan(&umbralRel, &umbralRot, &umbralConc)
+
+	// 1) Resumen del período desde vw_bi_produccion_diaria (SSOT)
 	var total, facturable, relavado, rotas int
 	var facturacion float64
 	err = a.db.QueryRow(r.Context(), `
 		SELECT
-			COALESCE(SUM(r.cantidad), 0)::int,
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad ELSE 0 END), 0)::int,
-			COALESCE(SUM(CASE WHEN NOT i.se_factura THEN r.cantidad ELSE 0 END), 0) + COALESCE(SUM(r.cantidad_relavado), 0)::int,
-			COALESCE(SUM(r.cantidad_rota), 0)::int,
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8
-		FROM registros r
-		JOIN items i ON i.id = r.item_id
-		WHERE ($1::date IS NULL OR r.fecha >= $1)
-			AND ($2::date IS NULL OR r.fecha <= $2)`,
+			COALESCE(SUM(cantidad_total), 0)::int,
+			COALESCE(SUM(CASE WHEN se_factura THEN cantidad_limpia ELSE 0 END), 0)::int,
+			COALESCE(SUM(cantidad_relavado), 0)::int,
+			COALESCE(SUM(cantidad_rota), 0)::int,
+			COALESCE(SUM(facturacion_bruta), 0)::float8
+		FROM vw_bi_produccion_diaria
+		WHERE ($1::date IS NULL OR fecha >= $1)
+			AND ($2::date IS NULL OR fecha <= $2)`,
 		fechaDesde, fechaHasta).Scan(&total, &facturable, &relavado, &rotas, &facturacion)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "No se pudieron evaluar las alertas.")
 		return
 	}
 
-	// 2) Prendas facturables sin precio (catálogo actual).
+	// 2) Prendas ACTIVAS facturables sin precio
 	var sinPrecio int
 	err = a.db.QueryRow(r.Context(), `
 		SELECT COUNT(*) FROM items
-		WHERE se_factura = true AND (precio_unitario IS NULL OR precio_unitario <= 0)`).Scan(&sinPrecio)
+		WHERE activo = true AND se_factura = true AND (precio_unitario IS NULL OR precio_unitario <= 0)`).Scan(&sinPrecio)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "No se pudieron evaluar las alertas.")
 		return
@@ -166,7 +184,8 @@ func (a *App) alertas(w http.ResponseWriter, r *http.Request) {
 			WHERE r.hotel_id = h.id
 				AND ($1::date IS NULL OR r.fecha >= $1)
 				AND ($2::date IS NULL OR r.fecha <= $2)
-		)`, fechaDesde, fechaHasta)
+		)
+		ORDER BY h.nombre ASC`, fechaDesde, fechaHasta)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "No se pudieron evaluar las alertas.")
 		return
@@ -183,26 +202,28 @@ func (a *App) alertas(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 
-	// 4) Concentración de demanda (cuota del líder por volumen).
+	// 4) Concentración de demanda (cuota del líder por volumen facturable).
 	concentracion := 0.0
-	if total > 0 {
-		ranking, err := a.rankingData(r.Context(), fechaDesde, fechaHasta, nil, 1000, false)
+	if facturable > 0 {
+		ranking, err := a.rankingData(r.Context(), fechaDesde, fechaHasta, nil, 1, false)
 		if err == nil && len(ranking) > 0 {
-			concentracion = float64(ranking[0].CantidadTotal) / float64(total) * 100
+			concentracion = float64(ranking[0].CantidadTotal) / float64(facturable) * 100
 		}
 	}
 
 	alertas := evaluarAlertas(AlertaInput{
-		Total:         total,
-		Facturable:    facturable,
-		Relavado:      relavado,
-		Rotas:         rotas,
-		Facturacion:   facturacion,
-		SinPrecio:     sinPrecio,
-		Concentracion: concentracion,
-		Inactivos:     inactivos,
+		Total:               total,
+		Facturable:          facturable,
+		Relavado:            relavado,
+		Rotas:               rotas,
+		Facturacion:         facturacion,
+		SinPrecio:           sinPrecio,
+		Concentracion:       concentracion,
+		Inactivos:           inactivos,
+		UmbralRelavadoPct:   umbralRel,
+		UmbralRoturaPct:     umbralRot,
+		UmbralConcentracion: umbralConc,
 	})
 
 	writeJSON(w, http.StatusOK, alertas)
 }
-

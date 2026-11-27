@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"lavadero-bi/backend/internal/mcp"
 	"lavadero-bi/backend/internal/services"
 )
@@ -89,24 +90,41 @@ func (a *App) askIA(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleMCP procesa solicitudes directas de clientes externos bajo el estándar JSON-RPC 2.0 (MCP).
-// Si MCP_API_KEY está configurada en el entorno, valida la clave por Authorization: Bearer, header x-mcp-api-key o query ?key=.
+// Exige autenticación obligatoria (SEC-01): acepta MCP_API_KEY válida (si está definida) o JWT de rol admin.
 func (a *App) handleMCP(w http.ResponseWriter, r *http.Request) {
 	if a.mcp == nil {
 		writeError(w, http.StatusServiceUnavailable, "Servidor MCP no inicializado.")
 		return
 	}
 
+	authHeader := r.Header.Get("Authorization")
+	bearerToken := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+	if !strings.HasPrefix(authHeader, "Bearer ") {
+		bearerToken = ""
+	}
+	queryKey := strings.TrimSpace(r.URL.Query().Get("key"))
+	customHeader := strings.TrimSpace(r.Header.Get("x-mcp-api-key"))
 	expectedKey := strings.TrimSpace(os.Getenv("MCP_API_KEY"))
-	if expectedKey != "" {
-		authHeader := r.Header.Get("Authorization")
-		token := strings.TrimPrefix(authHeader, "Bearer ")
-		queryKey := r.URL.Query().Get("key")
-		customHeader := r.Header.Get("x-mcp-api-key")
 
-		if token != expectedKey && queryKey != expectedKey && customHeader != expectedKey {
-			writeError(w, http.StatusUnauthorized, "Clave MCP inválida o no provista (se requiere MCP_API_KEY).")
-			return
+	authenticated := false
+	if expectedKey != "" && (bearerToken == expectedKey || queryKey == expectedKey || customHeader == expectedKey) {
+		authenticated = true
+	}
+	if !authenticated && bearerToken != "" {
+		claims := &jwtClaims{}
+		tok, err := jwt.ParseWithClaims(bearerToken, claims, func(t *jwt.Token) (interface{}, error) {
+			if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+				return nil, jwt.ErrSignatureInvalid
+			}
+			return jwtSecret(), nil
+		})
+		if err == nil && tok.Valid && claims.Rol == "admin" {
+			authenticated = true
 		}
+	}
+	if !authenticated {
+		writeError(w, http.StatusUnauthorized, "Autenticación requerida para /api/mcp (JWT admin o MCP_API_KEY válida).")
+		return
 	}
 
 	sessionID := strings.TrimSpace(r.Header.Get("Mcp-Session-Id"))

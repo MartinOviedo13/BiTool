@@ -544,18 +544,18 @@ func registerConciliacionYEntregasTool(s *Server, db *pgxpool.Pool) {
 				e.id,
 				e.codigo_qr,
 				h.nombre AS hotel,
-				e.fecha_creacion,
-				e.estado,
-				COALESCE(c.estado_conciliacion, 'sin_validar') AS estado_conciliacion,
-				COALESCE(c.total_declarado, 0) AS declarado,
-				COALESCE(c.total_procesado, 0) AS procesado,
-				COALESCE(c.diferencia, 0) AS diferencia
+				e.creado_en,
+				COALESCE(e.estado, 'listo_para_retiro') AS estado,
+				COALESCE(c.estado, 'sin_validar') AS estado_conciliacion,
+				COALESCE(c.total_remito_prendas, (SELECT COALESCE(SUM(ed.cantidad_declarada), 0)::int FROM envio_detalles ed WHERE ed.envio_id = e.id), 0)::int AS declarado,
+				COALESCE(c.total_procesado_prendas, 0)::int AS procesado,
+				COALESCE(c.diferencia_prendas, 0)::int AS diferencia
 			FROM envios e
 			JOIN hoteles h ON h.id = e.hotel_id
-			LEFT JOIN conciliaciones_despacho c ON c.envio_id = e.id
+			LEFT JOIN despachos_conciliacion c ON c.remito_id = e.id OR (c.remito_id IS NULL AND c.hotel_id = e.hotel_id AND c.fecha = e.fecha)
 			WHERE ($1 = '' OR h.nombre ILIKE '%' || $1 || '%')
-			  AND (NOT $2 OR c.estado_conciliacion = 'validado_con_diferencia')
-			ORDER BY e.fecha_creacion DESC
+			  AND (NOT $2 OR c.estado = 'validado_con_diferencia')
+			ORDER BY e.creado_en DESC
 			LIMIT $3
 		`
 
@@ -609,9 +609,16 @@ func registerCatalogoTarifarioTool(s *Server, db *pgxpool.Pool) {
 		incluirHoteles, _ := args["incluir_hoteles"].(bool)
 
 		queryItems := `
-			SELECT id, nombre, codigo, COALESCE(precio_unitario, 0)::float8, se_factura
+			SELECT id, nombre, COALESCE(sector, 'planchado'), COALESCE(categoria, 'General'),
+				COALESCE(precio_unitario, 0)::float8,
+				COALESCE(costo_quimico, 0)::float8,
+				COALESCE(costo_energia, 0)::float8,
+				COALESCE(costo_mano_obra, 0)::float8,
+				COALESCE(peso_kg, 0.65)::float8,
+				se_factura, activo
 			FROM items
-			WHERE (NOT $1 OR (se_factura = true AND (precio_unitario IS NULL OR precio_unitario <= 0)))
+			WHERE activo = true
+			  AND (NOT $1 OR (se_factura = true AND (precio_unitario IS NULL OR precio_unitario <= 0)))
 			ORDER BY se_factura DESC, nombre ASC
 		`
 		rows, err := db.Query(ctx, queryItems, soloSinPrecio)
@@ -623,16 +630,22 @@ func registerCatalogoTarifarioTool(s *Server, db *pgxpool.Pool) {
 		type itemDTO struct {
 			ID             int     `json:"id"`
 			Nombre         string  `json:"nombre"`
-			Codigo         string  `json:"codigo"`
+			Sector         string  `json:"sector"`
+			Categoria      string  `json:"categoria"`
 			PrecioUnitario float64 `json:"precio_unitario_ars"`
+			CostoTotal     float64 `json:"costo_unitario_ars"`
+			PesoKg         float64 `json:"peso_kg"`
 			SeFactura      bool    `json:"se_factura"`
+			Activo         bool    `json:"activo"`
 			SinPrecio      bool    `json:"alerta_sin_precio"`
 		}
 
 		items := []itemDTO{}
 		for rows.Next() {
 			var it itemDTO
-			if err := rows.Scan(&it.ID, &it.Nombre, &it.Codigo, &it.PrecioUnitario, &it.SeFactura); err == nil {
+			var cq, ce, cm float64
+			if err := rows.Scan(&it.ID, &it.Nombre, &it.Sector, &it.Categoria, &it.PrecioUnitario, &cq, &ce, &cm, &it.PesoKg, &it.SeFactura, &it.Activo); err == nil {
+				it.CostoTotal = math.Round((cq+ce+cm)*100) / 100
 				it.SinPrecio = it.SeFactura && it.PrecioUnitario <= 0
 				items = append(items, it)
 			}
@@ -737,12 +750,12 @@ func registerTendenciaProduccionTool(s *Server, db *pgxpool.Pool) {
 
 // ── 8. query_readonly_sql ───────────────────────────────────────
 func registerQueryReadOnlySQLTool(s *Server, db *pgxpool.Pool) {
-	// Expresión regular que detecta palabras reservadas no permitidas para evitar mutaciones
-	disallowedRegex := regexp.MustCompile(`(?i)\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|exec|execute|call|vacuum|copy|pg_sleep)\b`)
+	// Expresión regular que detecta palabras reservadas o tablas sensibles prohibidas (SEC-01)
+	disallowedRegex := regexp.MustCompile(`(?i)\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|exec|execute|call|vacuum|copy|pg_sleep|usuarios|pg_shadow|pg_authid|pg_catalog|information_schema|password_hash)\b`)
 
 	s.RegisterTool(Tool{
 		Name:        "query_readonly_sql",
-		Description: "Ejecuta una consulta SQL SELECT de solo lectura sobre las tablas autorizadas (hoteles, items, registros, envios, envio_detalles, conciliaciones_despacho). Prohibido DDL o DML. Límite máximo de 50 filas.",
+		Description: "Ejecuta una consulta SQL SELECT de solo lectura sobre las vistas y tablas analíticas autorizadas (vw_bi_produccion_diaria, vw_bi_logistica_sla, hoteles, items, registros, envios, envio_detalles, despachos_conciliacion). Prohibido DDL, DML o acceso a tablas de usuarios/sistema. Límite máximo de 50 filas.",
 		InputSchema: ToolSchema{
 			Type: "object",
 			Properties: map[string]ToolProperty{

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"time"
@@ -12,8 +13,8 @@ import (
 	"lavadero-bi/backend/internal/models"
 )
 
-// resumenGeneral devuelve los KPIs de un rango de fechas, opcionalmente
-// filtrados por hotel y/o item.
+// resumenGeneral devuelve los KPIs consolidados reales desde la vista semántica SSOT,
+// opcionalmente filtrados por hotel y/o item.
 func (a *App) resumenGeneral(w http.ResponseWriter, r *http.Request) {
 	fechaDesde, fechaHasta, err := requiredDateRangeParams(r)
 	if err != nil {
@@ -37,32 +38,42 @@ func (a *App) resumenGeneral(w http.ResponseWriter, r *http.Request) {
 
 	err = a.db.QueryRow(r.Context(), `
 		SELECT
-			COALESCE(SUM(r.cantidad), 0)::int,
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad ELSE 0 END), 0)::int,
-			COALESCE(SUM(CASE WHEN NOT i.se_factura THEN r.cantidad ELSE 0 END), 0)::int,
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8
-		FROM registros r
-		JOIN items i ON i.id = r.item_id
-		WHERE ($1::date IS NULL OR r.fecha >= $1)
-			AND ($2::date IS NULL OR r.fecha <= $2)
-			AND ($3::int IS NULL OR r.hotel_id = $3)
-			AND ($4::int IS NULL OR r.item_id = $4)
+			COALESCE(SUM(cantidad_total), 0)::int,
+			COALESCE(SUM(CASE WHEN se_factura THEN cantidad_limpia ELSE 0 END), 0)::int,
+			COALESCE(SUM(cantidad_relavado), 0)::int,
+			COALESCE(SUM(cantidad_rota), 0)::int,
+			COALESCE(SUM(kilos_estimados), 0)::float8,
+			COALESCE(SUM(facturacion_bruta), 0)::float8,
+			COALESCE(SUM(costo_total), 0)::float8,
+			COALESCE(SUM(margen_neto), 0)::float8
+		FROM vw_bi_produccion_diaria
+		WHERE ($1::date IS NULL OR fecha >= $1)
+			AND ($2::date IS NULL OR fecha <= $2)
+			AND ($3::int IS NULL OR hotel_id = $3)
+			AND ($4::int IS NULL OR item_id = $4)
 	`, fechaDesde, fechaHasta, hotelID, itemID).Scan(
 		&resumen.CantidadTotal,
 		&resumen.CantidadFacturable,
 		&resumen.CantidadRelavado,
+		&resumen.CantidadRotas,
+		&resumen.KilosEstimados,
 		&resumen.FacturacionEstimada,
+		&resumen.CostoTotal,
+		&resumen.MargenNeto,
 	)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "No se pudo calcular el resumen.")
 		return
+	}
+	if resumen.FacturacionEstimada > 0 {
+		resumen.MargenPct = math.Round((resumen.MargenNeto/resumen.FacturacionEstimada)*1000) / 10
 	}
 
 	writeJSON(w, http.StatusOK, resumen)
 }
 
 // rankingHoteles devuelve el ranking de hoteles por volumen (o facturacion si
-// `orden=facturacion`), con filtros opcionales de fecha, hotel e item.
+// `orden=facturacion`), con filtros opcionales de fecha e item.
 func (a *App) rankingHoteles(w http.ResponseWriter, r *http.Request) {
 	fechaDesde, fechaHasta, err := requiredDateRangeParams(r)
 	if err != nil {
@@ -102,8 +113,7 @@ func (a *App) rankingHoteles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, ranking)
 }
 
-// rankingData calcula el ranking de hoteles por volumen o facturacion.
-// selectFacturacion ordena por facturacion; en caso contrario por cantidad.
+// rankingData calcula el ranking de hoteles desde la vista semántica SSOT.
 func (a *App) rankingData(ctx context.Context, fechaDesde, fechaHasta *time.Time, itemID *int, limit int, selectFacturacion bool) ([]models.RankingHotel, error) {
 	orderClause := "cantidad_total DESC"
 	if selectFacturacion {
@@ -111,17 +121,15 @@ func (a *App) rankingData(ctx context.Context, fechaDesde, fechaHasta *time.Time
 	}
 
 	query := `
-		SELECT h.id,
-		       h.nombre,
-		       COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad ELSE 0 END), 0)::int AS cantidad_total,
-		       COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8 AS facturacion
-		FROM hoteles h
-		JOIN registros r ON r.hotel_id = h.id
-		JOIN items i ON i.id = r.item_id
-		WHERE ($1::date IS NULL OR r.fecha >= $1)
-			AND ($2::date IS NULL OR r.fecha <= $2)
-			AND ($3::int IS NULL OR r.item_id = $3)
-		GROUP BY h.id, h.nombre
+		SELECT hotel_id,
+		       hotel_nombre,
+		       COALESCE(SUM(CASE WHEN se_factura THEN cantidad_limpia ELSE 0 END), 0)::int AS cantidad_total,
+		       COALESCE(SUM(facturacion_bruta), 0)::float8 AS facturacion
+		FROM vw_bi_produccion_diaria
+		WHERE ($1::date IS NULL OR fecha >= $1)
+			AND ($2::date IS NULL OR fecha <= $2)
+			AND ($3::int IS NULL OR item_id = $3)
+		GROUP BY hotel_id, hotel_nombre
 		ORDER BY ` + orderClause + `
 		LIMIT $4`
 
@@ -142,16 +150,16 @@ func (a *App) rankingData(ctx context.Context, fechaDesde, fechaHasta *time.Time
 	return ranking, rows.Err()
 }
 
-// compararPeriodo compara las metricas del rango actual (fecha_desde..fecha_hasta)
-// contra el periodo anterior de igual duracion. Devuelve ambos para calcular %.
+// compararPeriodo compara las metricas reales del rango actual contra el periodo anterior.
 func (a *App) compararPeriodo(w http.ResponseWriter, r *http.Request) {
 	desde, hasta, err := requiredDateRangeParams(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	hotelID, _ := optionalIntQuery(r, "hotel_id")
+	itemID, _ := optionalIntQuery(r, "item_id")
 
-	// Si no se indico rango, usar el mes actual por defecto.
 	now := time.Now()
 	if desde == nil {
 		d := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
@@ -162,58 +170,58 @@ func (a *App) compararPeriodo(w http.ResponseWriter, r *http.Request) {
 		hasta = &h
 	}
 
-	// Periodo anterior: misma cantidad de dias justo antes de `desde`.
 	days := int(hasta.Sub(*desde).Hours()/24) + 1
 	anteriorDesde := desde.AddDate(0, 0, -days)
 	anteriorHasta := desde.AddDate(0, 0, -1)
 
 	res := &models.ComparacionPeriodo{
-		ActualAt:     desde,
-		ActualHasta:  hasta,
+		ActualAt:      desde,
+		ActualHasta:   hasta,
 		AnteriorDesde: &anteriorDesde,
 		AnteriorHasta: &anteriorHasta,
 	}
 
 	query := `
 		SELECT
-			COALESCE(SUM(r.cantidad), 0)::int,
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad ELSE 0 END), 0)::int,
-			COALESCE(SUM(CASE WHEN NOT i.se_factura THEN r.cantidad ELSE 0 END), 0)::int,
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8
-		FROM registros r
-		JOIN items i ON i.id = r.item_id
-		WHERE r.fecha >= $1 AND r.fecha <= $2
+			COALESCE(SUM(cantidad_total), 0)::int,
+			COALESCE(SUM(CASE WHEN se_factura THEN cantidad_limpia ELSE 0 END), 0)::int,
+			COALESCE(SUM(cantidad_relavado), 0)::int,
+			COALESCE(SUM(cantidad_rota), 0)::int,
+			COALESCE(SUM(facturacion_bruta), 0)::float8,
+			COALESCE(SUM(margen_neto), 0)::float8
+		FROM vw_bi_produccion_diaria
+		WHERE fecha >= $1 AND fecha <= $2
+			AND ($3::int IS NULL OR hotel_id = $3)
+			AND ($4::int IS NULL OR item_id = $4)
 	`
 
-	var (
-		ct, cf, cr       int
-		fact             float64
-		ctA, cfA, crA    int
-		factA            float64
-	)
-
-	if err := a.db.QueryRow(r.Context(), query, *desde, *hasta).Scan(&ct, &cf, &cr, &fact); err != nil {
+	if err := a.db.QueryRow(r.Context(), query, *desde, *hasta, hotelID, itemID).Scan(
+		&res.CantidadTotalActual,
+		&res.CantidadFacturableActual,
+		&res.CantidadRelavadoActual,
+		&res.CantidadRotasActual,
+		&res.FacturacionActual,
+		&res.MargenActual,
+	); err != nil {
 		writeError(w, http.StatusInternalServerError, "No se pudo calcular el periodo actual.")
 		return
 	}
-	if err := a.db.QueryRow(r.Context(), query, anteriorDesde, anteriorHasta).Scan(&ctA, &cfA, &crA, &factA); err != nil {
+	if err := a.db.QueryRow(r.Context(), query, anteriorDesde, anteriorHasta, hotelID, itemID).Scan(
+		&res.CantidadTotalAnterior,
+		&res.CantidadFacturableAnterior,
+		&res.CantidadRelavadoAnterior,
+		&res.CantidadRotasAnterior,
+		&res.FacturacionAnterior,
+		&res.MargenAnterior,
+	); err != nil {
 		writeError(w, http.StatusInternalServerError, "No se pudo calcular el periodo anterior.")
 		return
 	}
 
-	res.CantidadTotalActual = ct
-	res.CantidadFacturableActual = cf
-	res.CantidadRelavadoActual = cr
-	res.FacturacionActual = fact
-	res.CantidadTotalAnterior = ctA
-	res.CantidadFacturableAnterior = cfA
-	res.CantidadRelavadoAnterior = crA
-	res.FacturacionAnterior = factA
-
 	writeJSON(w, http.StatusOK, res)
 }
 
-// tendencia devuelve la serie temporal agregada por dia, semana o mes.
+// tendencia devuelve la serie temporal agregada por dia, semana o mes desde la capa semántica.
 func (a *App) tendencia(w http.ResponseWriter, r *http.Request) {
 	fechaDesde, fechaHasta, err := requiredDateRangeParams(r)
 	if err != nil {
@@ -245,25 +253,24 @@ func (a *App) tendencia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bucket := "to_char(r.fecha, 'YYYY-MM-DD')"
+	bucket := "to_char(fecha, 'YYYY-MM-DD')"
 	switch grupo {
 	case "weekly":
-		bucket = "to_char(date_trunc('week', r.fecha), 'YYYY-MM-DD')"
+		bucket = "semana"
 	case "monthly":
-		bucket = "to_char(date_trunc('month', r.fecha), 'YYYY-MM-DD')"
+		bucket = "mes"
 	}
 
 	query := `
 		SELECT ` + bucket + `,
-		       COALESCE(SUM(r.cantidad), 0)::int,
-		       COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad ELSE 0 END), 0)::int,
-		       COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8
-		FROM registros r
-		JOIN items i ON i.id = r.item_id
-		WHERE ($1::date IS NULL OR r.fecha >= $1)
-			AND ($2::date IS NULL OR r.fecha <= $2)
-			AND ($3::int IS NULL OR r.hotel_id = $3)
-			AND ($4::int IS NULL OR r.item_id = $4)
+		       COALESCE(SUM(cantidad_total), 0)::int,
+		       COALESCE(SUM(CASE WHEN se_factura THEN cantidad_limpia ELSE 0 END), 0)::int,
+		       COALESCE(SUM(facturacion_bruta), 0)::float8
+		FROM vw_bi_produccion_diaria
+		WHERE ($1::date IS NULL OR fecha >= $1)
+			AND ($2::date IS NULL OR fecha <= $2)
+			AND ($3::int IS NULL OR hotel_id = $3)
+			AND ($4::int IS NULL OR item_id = $4)
 		GROUP BY ` + bucket + `
 		ORDER BY ` + bucket + ` ASC
 	`
@@ -288,8 +295,7 @@ func (a *App) tendencia(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, tendencia)
 }
 
-// exportarCSV genera un reporte descargable en formato CSV con el resumen y el
-// ranking de hoteles del rango indicado. Ideal para abrir en Excel.
+// exportarCSV genera un reporte descargable en formato CSV con el ranking de hoteles.
 func (a *App) exportarCSV(w http.ResponseWriter, r *http.Request) {
 	fechaDesde, fechaHasta, err := requiredDateRangeParams(r)
 	if err != nil {
@@ -320,9 +326,8 @@ func (a *App) exportarCSV(w http.ResponseWriter, r *http.Request) {
 
 	var buf bytes.Buffer
 	buf.WriteString("\xEF\xBB\xBF") // BOM UTF-8 para que Excel respete acentos
-	csv := csv.NewWriter(&buf)
+	csvW := csv.NewWriter(&buf)
 
-	// Cabecera y resumen
 	desdeStr, hastaStr := "-", "-"
 	if fechaDesde != nil {
 		desdeStr = fechaDesde.Format("2006-01-02")
@@ -330,20 +335,19 @@ func (a *App) exportarCSV(w http.ResponseWriter, r *http.Request) {
 	if fechaHasta != nil {
 		hastaStr = fechaHasta.Format("2006-01-02")
 	}
-	csv.Write([]string{"REPORTE LAVADERO BI - TRITÓN LAVADERO INDUSTRIAL SRL"})
-	csv.Write([]string{"Periodo", desdeStr, "al", hastaStr})
-	csv.Write([]string{})
+	_ = csvW.Write([]string{"REPORTE LAVADERO BI - TRITÓN LAVADERO INDUSTRIAL SRL"})
+	_ = csvW.Write([]string{"Periodo", desdeStr, "al", hastaStr})
+	_ = csvW.Write([]string{})
 
-	csv.Write([]string{"RANKING DE HOTELES", "", "", ""})
-	csv.Write([]string{"#", "Hotel", "Prendas", "Facturacion Estimada"})
+	_ = csvW.Write([]string{"RANKING DE HOTELES", "", "", ""})
+	_ = csvW.Write([]string{"#", "Hotel", "Prendas", "Facturacion Estimada"})
 	for i, row := range ranking {
 		precio := fmt.Sprintf("%.2f", row.Facturacion)
-		csv.Write([]string{strconv.Itoa(i + 1), row.Hotel, strconv.Itoa(row.CantidadTotal), precio})
-		csv.Flush()
+		_ = csvW.Write([]string{strconv.Itoa(i + 1), row.Hotel, strconv.Itoa(row.CantidadTotal), precio})
 	}
 
-	csv.Flush()
-	if err := csv.Error(); err != nil {
+	csvW.Flush()
+	if err := csvW.Error(); err != nil {
 		writeError(w, http.StatusInternalServerError, "No se pudo generar el reporte.")
 		return
 	}
@@ -352,12 +356,10 @@ func (a *App) exportarCSV(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", "attachment; filename=\""+filename+"\"")
 	w.WriteHeader(http.StatusOK)
-	w.Write(buf.Bytes())
+	_, _ = w.Write(buf.Bytes())
 }
 
-// obtenerMetricasResumen calcula el panel de KPIs ejecutivos de alto impacto:
-// Facturación, Remitos activos en planta, Ticket promedio por remito, Tiempo medio de ciclo
-// y el Top 5 de Prendas Estrella (volumen, cuota % y facturación).
+// obtenerMetricasResumen calcula KPIs ejecutivos reales (cero constantes inventadas).
 func (a *App) obtenerMetricasResumen(w http.ResponseWriter, r *http.Request) {
 	desde, hasta, err := requiredDateRangeParams(r)
 	if err != nil {
@@ -385,22 +387,21 @@ func (a *App) obtenerMetricasResumen(w http.ResponseWriter, r *http.Request) {
 	anteriorHasta := desde.AddDate(0, 0, -1)
 
 	resp := models.MetricasResumenResponse{
-		FechaDesde: desde,
-		FechaHasta: hasta,
+		FechaDesde:      desde,
+		FechaHasta:      hasta,
+		PrendasEstrella: []models.PrendaEstrella{},
 	}
 
-	// 1. Métricas del período actual
+	// 1. Métricas del período actual desde SSOT
 	var facturacionActual float64
 	var prendasActual int
 	err = a.db.QueryRow(r.Context(), `
 		SELECT
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8,
-			COALESCE(SUM(r.cantidad), 0)::int
-		FROM registros r
-		JOIN items i ON i.id = r.item_id
-		WHERE ($1::date IS NULL OR r.fecha >= $1)
-			AND ($2::date IS NULL OR r.fecha <= $2)
-			AND ($3::int IS NULL OR r.hotel_id = $3)
+			COALESCE(SUM(facturacion_bruta), 0)::float8,
+			COALESCE(SUM(cantidad_total), 0)::int
+		FROM vw_bi_produccion_diaria
+		WHERE fecha >= $1 AND fecha <= $2
+			AND ($3::int IS NULL OR hotel_id = $3)
 	`, desde, hasta, hotelID).Scan(&facturacionActual, &prendasActual)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Error calculando métricas actuales.")
@@ -409,17 +410,16 @@ func (a *App) obtenerMetricasResumen(w http.ResponseWriter, r *http.Request) {
 	resp.FacturacionTotal = facturacionActual
 	resp.PrendasTotales = prendasActual
 
-	// 2. Métricas del período anterior para calcular Deltas (%)
+	// 2. Período anterior
 	var facturacionAnterior float64
 	var prendasAnterior int
 	_ = a.db.QueryRow(r.Context(), `
 		SELECT
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8,
-			COALESCE(SUM(r.cantidad), 0)::int
-		FROM registros r
-		JOIN items i ON i.id = r.item_id
-		WHERE r.fecha >= $1 AND r.fecha <= $2
-			AND ($3::int IS NULL OR r.hotel_id = $3)
+			COALESCE(SUM(facturacion_bruta), 0)::float8,
+			COALESCE(SUM(cantidad_total), 0)::int
+		FROM vw_bi_produccion_diaria
+		WHERE fecha >= $1 AND fecha <= $2
+			AND ($3::int IS NULL OR hotel_id = $3)
 	`, anteriorDesde, anteriorHasta, hotelID).Scan(&facturacionAnterior, &prendasAnterior)
 
 	if facturacionAnterior > 0 {
@@ -431,54 +431,55 @@ func (a *App) obtenerMetricasResumen(w http.ResponseWriter, r *http.Request) {
 		resp.DeltaPrendasTotales = &delta
 	}
 
-	// 3. Remitos totales en el período y Remitos activos en planta hoy
+	// 3. Remitos totales en el período y Remitos activos reales en planta (sin fallback hardcodeado)
 	var totalRemitos int
 	_ = a.db.QueryRow(r.Context(), `
 		SELECT COUNT(*)
 		FROM envios
-		WHERE ($1::date IS NULL OR fecha >= $1)
-			AND ($2::date IS NULL OR fecha <= $2)
+		WHERE fecha >= $1 AND fecha <= $2
 			AND ($3::int IS NULL OR hotel_id = $3)
 	`, desde, hasta, hotelID).Scan(&totalRemitos)
 
-	if totalRemitos == 0 {
+	if totalRemitos == 0 && prendasActual > 0 {
 		_ = a.db.QueryRow(r.Context(), `
 			SELECT COUNT(DISTINCT (fecha, hotel_id))
 			FROM registros
-			WHERE ($1::date IS NULL OR fecha >= $1)
-				AND ($2::date IS NULL OR fecha <= $2)
+			WHERE fecha >= $1 AND fecha <= $2
 				AND ($3::int IS NULL OR hotel_id = $3)
 		`, desde, hasta, hotelID).Scan(&totalRemitos)
 	}
 	resp.TotalRemitos = totalRemitos
 
-	// Remitos activos en planta (recientes en los últimos 2 días o fecha actual)
 	var remitosActivos int
 	_ = a.db.QueryRow(r.Context(), `
 		SELECT COUNT(*)
-		FROM envios
-		WHERE fecha >= CURRENT_DATE - INTERVAL '2 days'
+		FROM vw_bi_logistica_sla
+		WHERE estado_conciliacion <> 'entregado'
+			AND estado_envio <> 'entregado'
 			AND ($1::int IS NULL OR hotel_id = $1)
 	`, hotelID).Scan(&remitosActivos)
-	if remitosActivos == 0 {
-		remitosActivos = 3 // Indicador operativo de planta en marcha
-	}
 	resp.RemitosActivos = remitosActivos
 
-	// 4. Ticket Promedio (Facturación promedio por remito o entrega)
+	// 4. Ticket Promedio real
 	if totalRemitos > 0 {
 		resp.TicketPromedio = facturacionActual / float64(totalRemitos)
-	} else {
-		resp.TicketPromedio = 0
 	}
 
 	var totalRemitosAnt int
 	_ = a.db.QueryRow(r.Context(), `
-		SELECT COUNT(DISTINCT (fecha, hotel_id))
-		FROM registros
+		SELECT COUNT(*)
+		FROM envios
 		WHERE fecha >= $1 AND fecha <= $2
 			AND ($3::int IS NULL OR hotel_id = $3)
 	`, anteriorDesde, anteriorHasta, hotelID).Scan(&totalRemitosAnt)
+	if totalRemitosAnt == 0 && prendasAnterior > 0 {
+		_ = a.db.QueryRow(r.Context(), `
+			SELECT COUNT(DISTINCT (fecha, hotel_id))
+			FROM registros
+			WHERE fecha >= $1 AND fecha <= $2
+				AND ($3::int IS NULL OR hotel_id = $3)
+		`, anteriorDesde, anteriorHasta, hotelID).Scan(&totalRemitosAnt)
+	}
 
 	if totalRemitosAnt > 0 && facturacionAnterior > 0 {
 		ticketAnt := facturacionAnterior / float64(totalRemitosAnt)
@@ -488,38 +489,42 @@ func (a *App) obtenerMetricasResumen(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 5. Tiempo medio de ciclo de procesamiento en horas
-	resp.TiempoMedioHoras = 24.5
+	// 5. Tiempo medio de ciclo REAL desde vw_bi_logistica_sla (0 si aún no hay ciclos cerrados)
+	var avgHoras float64
+	_ = a.db.QueryRow(r.Context(), `
+		SELECT COALESCE(AVG(horas_ciclo_total), 0)::float8
+		FROM vw_bi_logistica_sla
+		WHERE horas_ciclo_total IS NOT NULL
+			AND fecha >= $1 AND fecha <= $2
+			AND ($3::int IS NULL OR hotel_id = $3)
+	`, desde, hasta, hotelID).Scan(&avgHoras)
+	resp.TiempoMedioHoras = math.Round(avgHoras*10) / 10
 
 	// 6. Top 5 Prendas Estrella
 	rows, err := a.db.Query(r.Context(), `
 		SELECT
-			i.id,
-			i.nombre,
-			COALESCE(SUM(r.cantidad), 0)::int AS cantidad,
-			COALESCE(SUM(CASE WHEN i.se_factura THEN r.cantidad * COALESCE(i.precio_unitario, 0) ELSE 0 END), 0)::float8 AS facturacion
-		FROM items i
-		JOIN registros r ON r.item_id = i.id
-		WHERE ($1::date IS NULL OR r.fecha >= $1)
-			AND ($2::date IS NULL OR r.fecha <= $2)
-			AND ($3::int IS NULL OR r.hotel_id = $3)
-		GROUP BY i.id, i.nombre
+			item_id,
+			item_nombre,
+			COALESCE(SUM(cantidad_total), 0)::int AS cantidad,
+			COALESCE(SUM(facturacion_bruta), 0)::float8 AS facturacion
+		FROM vw_bi_produccion_diaria
+		WHERE fecha >= $1 AND fecha <= $2
+			AND ($3::int IS NULL OR hotel_id = $3)
+		GROUP BY item_id, item_nombre
 		ORDER BY facturacion DESC, cantidad DESC
 		LIMIT 5
 	`, desde, hasta, hotelID)
 	if err == nil {
 		defer rows.Close()
-		prendasEstrella := []models.PrendaEstrella{}
 		for rows.Next() {
 			var pe models.PrendaEstrella
 			if err := rows.Scan(&pe.ItemID, &pe.Nombre, &pe.Cantidad, &pe.Facturacion); err == nil {
 				if prendasActual > 0 {
 					pe.Porcentaje = (float64(pe.Cantidad) / float64(prendasActual)) * 100
 				}
-				prendasEstrella = append(prendasEstrella, pe)
+				resp.PrendasEstrella = append(resp.PrendasEstrella, pe)
 			}
 		}
-		resp.PrendasEstrella = prendasEstrella
 	}
 
 	writeJSON(w, http.StatusOK, resp)

@@ -15,13 +15,17 @@ import {
   RefreshCw,
   Users,
   History,
+  Sliders,
+  Save,
 } from 'lucide-react';
 import { api } from '../../api/client';
-import { Hotel, Item, User, WhatsAppStatus, WhatsAppQRCodeResponse, WhatsAppLogEntry } from '../../types';
+import { Hotel, Item, User, WhatsAppStatus, WhatsAppQRCodeResponse, WhatsAppLogEntry, BIConfigMetas } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 
 export const CatalogView: React.FC = () => {
-  const [tab, setTab] = useState<'hoteles' | 'items' | 'personal' | 'whatsapp_logs'>('hoteles');
+  const [tab, setTab] = useState<'hoteles' | 'items' | 'personal' | 'whatsapp_logs' | 'bi_config'>('hoteles');
+  const [biConfig, setBiConfig] = useState<BIConfigMetas | null>(null);
+  const [savingBiConfig, setSavingBiConfig] = useState<boolean>(false);
   const [hoteles, setHoteles] = useState<Hotel[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [usuarios, setUsuarios] = useState<User[]>([]);
@@ -88,16 +92,27 @@ export const CatalogView: React.FC = () => {
   const [newItemSector, setNewItemSector] = useState<'planchado' | 'secadora'>('planchado');
   const [addingItem, setAddingItem] = useState<boolean>(false);
 
-  // Editing price state
+  // Editing price & unit economics state
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
   const [editPriceValue, setEditPriceValue] = useState<string>('');
+  const [editCostoQuimico, setEditCostoQuimico] = useState<string>('');
+  const [editCostoEnergia, setEditCostoEnergia] = useState<string>('');
+  const [editCostoManoObra, setEditCostoManoObra] = useState<string>('');
+  const [editPesoKg, setEditPesoKg] = useState<string>('');
+  const [editCategoria, setEditCategoria] = useState<string>('General');
+
+  // Editing hotel BI dimensions
+  const [editingHotelMetaId, setEditingHotelMetaId] = useState<number | null>(null);
+  const [editHotelZona, setEditHotelZona] = useState<string>('');
+  const [editHotelSegmento, setEditHotelSegmento] = useState<string>('Hotel');
+  const [editHotelHabitaciones, setEditHotelHabitaciones] = useState<string>('');
 
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const loadCatalogs = async () => {
     setLoading(true);
     try {
-      const [hotelesData, itemsData, usuariosData, waData] = await Promise.all([
+      const [hotelesData, itemsData, usuariosData, waData, biCfg] = await Promise.all([
         api.getHoteles().catch((err) => {
           console.error('Error cargando hoteles:', err);
           return [] as Hotel[];
@@ -108,11 +123,13 @@ export const CatalogView: React.FC = () => {
         }),
         api.getUsuarios().catch(() => [] as User[]),
         api.getWhatsAppStatus().catch(() => null),
+        api.getBIConfig().catch(() => null),
       ]);
       setHoteles(hotelesData);
       setItems(itemsData);
       setUsuarios(usuariosData);
       if (waData) setWaStatus(waData);
+      if (biCfg) setBiConfig(biCfg);
       if (hotelesData.length === 0 && itemsData.length === 0) {
         setStatusMessage({
           type: 'error',
@@ -326,12 +343,54 @@ export const CatalogView: React.FC = () => {
   const handleSavePrice = async (item: Item) => {
     try {
       const price = editPriceValue === '' ? null : parseFloat(editPriceValue);
-      const updated = await api.updateItem(item.id, { precio_unitario: price });
+      const cq = editCostoQuimico === '' ? undefined : parseFloat(editCostoQuimico);
+      const ce = editCostoEnergia === '' ? undefined : parseFloat(editCostoEnergia);
+      const cm = editCostoManoObra === '' ? undefined : parseFloat(editCostoManoObra);
+      const pk = editPesoKg === '' ? undefined : parseFloat(editPesoKg);
+      const updated = await api.updateItem(item.id, {
+        precio_unitario: price,
+        costo_quimico: cq,
+        costo_energia: ce,
+        costo_mano_obra: cm,
+        peso_kg: pk,
+        categoria: editCategoria || undefined,
+      });
       setItems((prev) => prev.map((i) => (i.id === item.id ? updated : i)));
       setEditingItemId(null);
-      setStatusMessage({ type: 'success', text: `Precio actualizado para "${item.nombre}".` });
+      setStatusMessage({ type: 'success', text: `Tarifa, costos y peso actualizados para "${item.nombre}" (snapshot guardado en historial BI).` });
     } catch (err: unknown) {
       setStatusMessage({ type: 'error', text: err instanceof Error ? err.message : 'Error actualizando precio.' });
+    }
+  };
+
+  const handleSaveHotelMeta = async (hotelId: number) => {
+    try {
+      const hab = editHotelHabitaciones === '' ? null : parseInt(editHotelHabitaciones, 10);
+      const updated = await api.updateHotel(hotelId, {
+        zona: editHotelZona.trim() || 'Sin zona',
+        segmento: editHotelSegmento.trim() || 'Hotel',
+        habitaciones: hab,
+      });
+      setHoteles((prev) => prev.map((h) => (h.id === hotelId ? updated : h)));
+      setEditingHotelMetaId(null);
+      setStatusMessage({ type: 'success', text: `Dimensiones BI actualizadas para "${updated.nombre}".` });
+    } catch (err: unknown) {
+      setStatusMessage({ type: 'error', text: err instanceof Error ? err.message : 'Error actualizando dimensiones.' });
+    }
+  };
+
+  const handleSaveBiConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!biConfig) return;
+    setSavingBiConfig(true);
+    try {
+      const updated = await api.updateBIConfig(biConfig);
+      setBiConfig(updated);
+      setStatusMessage({ type: 'success', text: 'Metas, capacidades de planta y umbrales BI guardados.' });
+    } catch (err: unknown) {
+      setStatusMessage({ type: 'error', text: err instanceof Error ? err.message : 'Error guardando configuración BI.' });
+    } finally {
+      setSavingBiConfig(false);
     }
   };
 
@@ -391,6 +450,14 @@ export const CatalogView: React.FC = () => {
             <History className="h-4 w-4 shrink-0" />
             <span>Historial WhatsApp</span>
             <b>{waLogs.length}</b>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('bi_config')}
+            className={tab === 'bi_config' ? 'active' : ''}
+          >
+            <Sliders className="h-4 w-4 shrink-0" />
+            <span>Metas &amp; Capacidad BI</span>
           </button>
         </div>
 
@@ -723,7 +790,68 @@ export const CatalogView: React.FC = () => {
                         <span className="text-[11px] font-mono text-[var(--muted)]">#{hotel.id}</span>
                       </div>
                       <h3 className="text-sm font-bold text-[var(--text)] mt-3">{hotel.nombre}</h3>
-                      <p className="text-xs text-[var(--muted)] mt-0.5">Cliente Hotel B2B</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)]">
+                          {hotel.zona || 'Sin zona'}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)]">
+                          {hotel.segmento || 'Hotel'}
+                        </span>
+                        {hotel.habitaciones != null && (
+                          <span className="px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--border)] font-mono">
+                            {hotel.habitaciones} hab.
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingHotelMetaId(editingHotelMetaId === hotel.id ? null : hotel.id);
+                            setEditHotelZona(hotel.zona || 'Sin zona');
+                            setEditHotelSegmento(hotel.segmento || 'Hotel');
+                            setEditHotelHabitaciones(hotel.habitaciones != null ? String(hotel.habitaciones) : '');
+                          }}
+                          className="text-[10px] text-[var(--aqua)] hover:underline ml-1"
+                        >
+                          {editingHotelMetaId === hotel.id ? 'Cerrar' : 'Editar BI'}
+                        </button>
+                      </div>
+
+                      {editingHotelMetaId === hotel.id && (
+                        <div className="mt-2 p-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] space-y-2 text-xs">
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                              type="text"
+                              placeholder="Zona (ej: Centro)"
+                              value={editHotelZona}
+                              onChange={(e) => setEditHotelZona(e.target.value)}
+                              className="bg-[var(--surface)] border border-[var(--border)] rounded px-2 py-1 text-xs"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Segmento (ej: Boutique)"
+                              value={editHotelSegmento}
+                              onChange={(e) => setEditHotelSegmento(e.target.value)}
+                              className="bg-[var(--surface)] border border-[var(--border)] rounded px-2 py-1 text-xs"
+                            />
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              placeholder="Habitaciones"
+                              value={editHotelHabitaciones}
+                              onChange={(e) => setEditHotelHabitaciones(e.target.value)}
+                              className="bg-[var(--surface)] border border-[var(--border)] rounded px-2 py-1 text-xs w-28"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSaveHotelMeta(hotel.id)}
+                              className="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold"
+                            >
+                              Guardar
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
                       <div className="client-info">
                         <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1.5">
@@ -1152,97 +1280,286 @@ export const CatalogView: React.FC = () => {
               ))}
             </div>
 
-            {/* Desktop Table for Prendas */}
+            {/* Desktop Table for Prendas (Tarifas, Costos Unitarios y Peso BI) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-triton-deep text-slate-400 uppercase tracking-wider font-semibold border-b border-triton-slate/50">
                   <tr>
-                    <th className="px-4 py-3">ID</th>
-                    <th className="px-4 py-3">Tipo de Prenda / Concepto</th>
-                    <th className="px-4 py-3">Sector de Planta</th>
-                    <th className="px-4 py-3">Tipo de Facturación</th>
-                    <th className="px-4 py-3 text-right">Precio Unitario</th>
+                    <th className="px-4 py-3">Prenda / Concepto</th>
+                    <th className="px-3 py-3">Sector &amp; Cat.</th>
+                    <th className="px-3 py-3 text-right">Peso (kg)</th>
+                    <th className="px-3 py-3 text-right">Precio Unit.</th>
+                    <th className="px-3 py-3 text-right">Costos (Q/E/MO)</th>
+                    <th className="px-3 py-3 text-right">Margen Unit.</th>
                     <th className="px-4 py-3 text-right">Acción</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
-                  {filteredItems.map((item) => (
+                  {filteredItems.map((item) => {
+                    const costoTotal = (item.costo_quimico || 0) + (item.costo_energia || 0) + (item.costo_mano_obra || 0);
+                    const precio = item.precio_unitario || 0;
+                    const margenUnit = precio - costoTotal;
+                    const margenPct = precio > 0 ? (margenUnit / precio) * 100 : 0;
+                    return (
                     <tr key={item.id} className="hover:bg-triton-deep/60 transition-colors">
-                      <td className="px-4 py-3 text-slate-500 font-mono">#{item.id}</td>
-                      <td className="px-4 py-3 font-semibold text-slate-200">{item.nombre}</td>
                       <td className="px-4 py-3">
+                        <div className="font-semibold text-slate-200">{item.nombre}</div>
+                        <div className="text-[10px] text-slate-400">
+                          #{item.id} &bull; {item.se_factura ? 'Facturable' : 'No facturable'}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                             item.sector === 'planchado'
                               ? 'bg-indigo-950 text-indigo-300 border-indigo-800'
                               : 'bg-teal-950 text-teal-300 border-teal-800'
                           }`}
                         >
-                          {item.sector === 'planchado' ? '🥌 Planchado / Calandra' : '🌀 Secadoras / Felpa'}
+                          {item.sector === 'planchado' ? 'Planchado' : 'Secadora'}
                         </span>
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          {editingItemId === item.id ? (
+                            <input
+                              type="text"
+                              value={editCategoria}
+                              onChange={(e) => setEditCategoria(e.target.value)}
+                              className="bg-triton-deep border border-brand-500 rounded px-1.5 py-0.5 text-[10px] text-white w-24 mt-0.5"
+                            />
+                          ) : (
+                            item.categoria || 'General'
+                          )}
+                        </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                            item.se_factura
-                              ? 'bg-brand-950 text-brand-300 border-brand-800'
-                              : 'bg-amber-950 text-amber-300 border-amber-800'
-                          }`}
-                        >
-                          {item.se_factura ? 'Facturable' : 'Relavado'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium">
+                      <td className="px-3 py-3 text-right font-mono">
                         {editingItemId === item.id ? (
-                          <div className="inline-flex items-center gap-1 justify-end">
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={editPesoKg}
+                            onChange={(e) => setEditPesoKg(e.target.value)}
+                            className="bg-triton-deep border border-brand-500 rounded px-1.5 py-1 text-xs text-white w-16 text-right"
+                          />
+                        ) : (
+                          `${(item.peso_kg ?? 0.65).toFixed(2)} kg`
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right font-medium">
+                        {editingItemId === item.id ? (
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={editPriceValue}
+                            onChange={(e) => setEditPriceValue(e.target.value)}
+                            placeholder="0.00"
+                            className="bg-triton-deep border border-brand-500 rounded px-2 py-1 text-xs text-white w-24 text-right focus:outline-none"
+                            autoFocus
+                          />
+                        ) : (
+                          <span className="text-slate-200 font-bold">
+                            {item.precio_unitario != null ? formatCurrency(item.precio_unitario) : 'Sin precio'}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-[11px]">
+                        {editingItemId === item.id ? (
+                          <div className="flex items-center justify-end gap-1">
                             <input
                               type="number"
                               step="0.01"
-                              value={editPriceValue}
-                              onChange={(e) => setEditPriceValue(e.target.value)}
-                              placeholder="0.00"
-                              className="bg-triton-deep border border-brand-500 rounded px-2 py-1 text-xs text-white w-24 text-right focus:outline-none"
-                              autoFocus
+                              title="Costo Químico"
+                              placeholder="Q"
+                              value={editCostoQuimico}
+                              onChange={(e) => setEditCostoQuimico(e.target.value)}
+                              className="bg-triton-deep border border-slate-600 rounded px-1.5 py-1 text-[11px] text-white w-14 text-right"
                             />
+                            <input
+                              type="number"
+                              step="0.01"
+                              title="Costo Energía"
+                              placeholder="E"
+                              value={editCostoEnergia}
+                              onChange={(e) => setEditCostoEnergia(e.target.value)}
+                              className="bg-triton-deep border border-slate-600 rounded px-1.5 py-1 text-[11px] text-white w-14 text-right"
+                            />
+                            <input
+                              type="number"
+                              step="0.01"
+                              title="Costo Mano de Obra"
+                              placeholder="MO"
+                              value={editCostoManoObra}
+                              onChange={(e) => setEditCostoManoObra(e.target.value)}
+                              className="bg-triton-deep border border-slate-600 rounded px-1.5 py-1 text-[11px] text-white w-14 text-right"
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <div className="text-slate-200 font-semibold">{formatCurrency(costoTotal)}</div>
+                            <div className="text-[10px] text-slate-400">
+                              Q:{Math.round(item.costo_quimico || 0)} · E:{Math.round(item.costo_energia || 0)} · MO:{Math.round(item.costo_mano_obra || 0)}
+                            </div>
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono">
+                        {precio > 0 ? (
+                          <span className={`font-bold ${margenPct >= 50 ? 'text-emerald-400' : margenPct >= 35 ? 'text-amber-300' : 'text-rose-400'}`}>
+                            {margenPct.toFixed(1)}%
+                          </span>
+                        ) : (
+                          <span className="text-slate-500">-</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {editingItemId === item.id ? (
+                          <div className="inline-flex items-center gap-1 justify-end">
                             <button
                               onClick={() => handleSavePrice(item)}
-                              className="p-1 bg-emerald-600 text-white rounded hover:bg-emerald-500"
+                              className="p-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-500"
+                              title="Guardar cambios"
                             >
                               <Check className="h-3.5 w-3.5" />
                             </button>
                             <button
                               onClick={() => setEditingItemId(null)}
-                              className="p-1 bg-slate-700 text-slate-300 rounded hover:bg-slate-600"
+                              className="p-1.5 bg-slate-700 text-slate-300 rounded hover:bg-slate-600"
+                              title="Cancelar"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         ) : (
-                          <span className="text-slate-200">
-                            {item.precio_unitario != null ? formatCurrency(item.precio_unitario) : 'Sin precio'}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {editingItemId !== item.id && (
                           <button
                             onClick={() => {
                               setEditingItemId(item.id);
                               setEditPriceValue(item.precio_unitario != null ? item.precio_unitario.toString() : '');
+                              setEditCostoQuimico(item.costo_quimico != null ? item.costo_quimico.toString() : '0');
+                              setEditCostoEnergia(item.costo_energia != null ? item.costo_energia.toString() : '0');
+                              setEditCostoManoObra(item.costo_mano_obra != null ? item.costo_mano_obra.toString() : '0');
+                              setEditPesoKg(item.peso_kg != null ? item.peso_kg.toString() : '0.65');
+                              setEditCategoria(item.categoria || 'General');
                             }}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-triton-deep hover:bg-slate-700 text-slate-200 border border-triton-slate/60 transition-colors"
                           >
                             <Edit2 className="h-3 w-3" />
-                            <span>Editar Precio</span>
+                            <span>Editar</span>
                           </button>
                         )}
                       </td>
                     </tr>
-                  ))}
+                  );})}
                 </tbody>
               </table>
             </div>
           </>
+        )}
+
+        {/* Tab Metas & Capacidad BI */}
+        {tab === 'bi_config' && biConfig && (
+          <form onSubmit={handleSaveBiConfig} className="p-5 space-y-5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-[var(--text)]">Parámetros Operativos, Capacidad y Metas BI</h3>
+                <p className="text-xs text-[var(--muted)]">
+                  Estos valores alimentan los medidores de saturación de planta, alertas automáticas, cumplimiento de SLA y metas ejecutivas.
+                </p>
+              </div>
+              <button type="submit" disabled={savingBiConfig} className="btn primary">
+                <Save className="h-3.5 w-3.5" />
+                <span>{savingBiConfig ? 'Guardando...' : 'Guardar Configuración BI'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">Capacidad Diaria Planchado (prendas)</span>
+                <input
+                  type="number"
+                  value={biConfig.capacidad_diaria_planchado}
+                  onChange={(e) => setBiConfig({ ...biConfig, capacidad_diaria_planchado: parseInt(e.target.value, 10) || 0 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">Capacidad Diaria Secadora (prendas)</span>
+                <input
+                  type="number"
+                  value={biConfig.capacidad_diaria_secadora}
+                  onChange={(e) => setBiConfig({ ...biConfig, capacidad_diaria_secadora: parseInt(e.target.value, 10) || 0 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">Capacidad Diaria Total (kg)</span>
+                <input
+                  type="number"
+                  step="10"
+                  value={biConfig.capacidad_diaria_kilos}
+                  onChange={(e) => setBiConfig({ ...biConfig, capacidad_diaria_kilos: parseFloat(e.target.value) || 0 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">Meta Facturación Mensual (ARS)</span>
+                <input
+                  type="number"
+                  step="1000"
+                  value={biConfig.meta_facturacion_mensual}
+                  onChange={(e) => setBiConfig({ ...biConfig, meta_facturacion_mensual: parseFloat(e.target.value) || 0 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">Meta Margen Neto (%)</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={biConfig.meta_margen_pct}
+                  onChange={(e) => setBiConfig({ ...biConfig, meta_margen_pct: parseFloat(e.target.value) || 0 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">SLA Objetivo de Ciclo (horas)</span>
+                <input
+                  type="number"
+                  step="1"
+                  value={biConfig.sla_objetivo_horas}
+                  onChange={(e) => setBiConfig({ ...biConfig, sla_objetivo_horas: parseFloat(e.target.value) || 0 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">Umbral Alerta Relavado (%)</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={biConfig.umbral_relavado_pct}
+                  onChange={(e) => setBiConfig({ ...biConfig, umbral_relavado_pct: parseFloat(e.target.value) || 0 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">Umbral Alerta Roturas (%)</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={biConfig.umbral_rotura_pct}
+                  onChange={(e) => setBiConfig({ ...biConfig, umbral_rotura_pct: parseFloat(e.target.value) || 0 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-semibold text-[var(--muted)] block">Rendimiento Operario (prendas/h)</span>
+                <input
+                  type="number"
+                  value={biConfig.rendimiento_prendas_hora}
+                  onChange={(e) => setBiConfig({ ...biConfig, rendimiento_prendas_hora: parseInt(e.target.value, 10) || 85 })}
+                  className="w-full rounded-xl px-3 py-2 border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
+                />
+              </label>
+            </div>
+          </form>
         )}
 
         {/* Tab Historial WhatsApp */}

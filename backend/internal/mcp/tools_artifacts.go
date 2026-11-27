@@ -371,8 +371,58 @@ func generarGraficoDesgloseHotel(ctx context.Context, db *pgxpool.Pool, id, char
 	}, nil
 }
 
+func loadHistoricalDowStats(ctx context.Context, db *pgxpool.Pool) (map[int]float64, map[int]float64, float64, float64, int) {
+	dowPrendas := make(map[int]float64)
+	dowKilos := make(map[int]float64)
+	rows, err := db.Query(ctx, `
+		SELECT
+			dia_semana,
+			AVG(vol_dia)::float8 AS avg_prendas,
+			AVG(kilos_dia)::float8 AS avg_kilos
+		FROM (
+			SELECT
+				fecha,
+				dia_semana,
+				SUM(cantidad_total)::float8 AS vol_dia,
+				SUM(kilos_estimados)::float8 AS kilos_dia
+			FROM vw_bi_produccion_diaria
+			GROUP BY fecha, dia_semana
+		) d
+		GROUP BY dia_semana
+	`)
+	var sumP, sumK float64
+	var cnt int
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var dow int
+			var ap, ak float64
+			if err := rows.Scan(&dow, &ap, &ak); err == nil {
+				dowPrendas[dow] = ap
+				dowKilos[dow] = ak
+				sumP += ap
+				sumK += ak
+				cnt++
+			}
+		}
+	}
+	avgP := 0.0
+	avgK := 0.0
+	if cnt > 0 {
+		avgP = sumP / float64(cnt)
+		avgK = sumK / float64(cnt)
+	}
+	rendimiento := 85
+	_ = db.QueryRow(ctx, "SELECT COALESCE(rendimiento_prendas_hora, 85) FROM bi_config_metas WHERE id = 1").Scan(&rendimiento)
+	if rendimiento < 20 {
+		rendimiento = 85
+	}
+	return dowPrendas, dowKilos, avgP, avgK, rendimiento
+}
+
 func generarGraficoProyeccionStaffing(ctx context.Context, db *pgxpool.Pool, id, chartType string) (*CallToolResult, error) {
-	// Generar serie de 7 días futuros proyectados
+	// Proyección basada en promedios reales por día de semana desde vw_bi_produccion_diaria
+	dowPrendas, _, avgGlobal, _, rendimiento := loadHistoricalDowStats(ctx, db)
 	hoy := time.Now()
 	data := make([]map[string]any, 0, 7)
 	previewRows := make([][]string, 0, 7)
@@ -380,18 +430,23 @@ func generarGraficoProyeccionStaffing(ctx context.Context, db *pgxpool.Pool, id,
 
 	totalPrendas := 0
 	totalHoras := 0.0
-
-	// Simulación basada en promedios históricos de planta (85 prendas/hora)
-	basePicos := []int{80, 240, 260, 250, 310, 280, 270} // Dom -> Sáb
+	maxOp := 0
 
 	for i := 1; i <= 7; i++ {
 		diaFuturo := hoy.AddDate(0, 0, i)
 		dow := int(diaFuturo.Weekday())
-		prendas := basePicos[dow]
-		horas := math.Round((float64(prendas)/85.0)*10) / 10
+		base := dowPrendas[dow]
+		if base <= 0 {
+			base = avgGlobal
+		}
+		prendas := int(math.Round(base))
+		horas := math.Round((float64(prendas)/float64(rendimiento))*10) / 10
 		operarios := int(math.Ceil(horas / 8.0))
-		if operarios < 1 {
+		if prendas > 0 && operarios < 1 {
 			operarios = 1
+		}
+		if operarios > maxOp {
+			maxOp = operarios
 		}
 		totalPrendas += prendas
 		totalHoras += horas
@@ -415,8 +470,8 @@ func generarGraficoProyeccionStaffing(ctx context.Context, db *pgxpool.Pool, id,
 	artifact := &ArtifactPayload{
 		ID:        id,
 		Type:      "chart",
-		Title:     "Proyección de Demanda y Dotación de Personal",
-		Subtitle:  "Demanda estimada de prendas y requerimiento de horas-hombre para los próximos 7 días",
+		Title:     "Proyección de Demanda y Dotación de Personal (Base Histórica Real)",
+		Subtitle:  fmt.Sprintf("Demanda estimada según promedios reales por día de semana (%d prendas/h por operario)", rendimiento),
 		ChartType: "bar",
 		XKey:      "dia",
 		Series: []ChartSeries{
@@ -425,9 +480,9 @@ func generarGraficoProyeccionStaffing(ctx context.Context, db *pgxpool.Pool, id,
 		},
 		Data: data,
 		KPIs: []ArtifactKPI{
-			{Label: "Prendas Proyectadas", Value: formatMiles(totalPrendas), Tone: "brand"},
+			{Label: "Prendas Proyectadas (7d)", Value: formatMiles(totalPrendas), Tone: "brand"},
 			{Label: "Horas Requeridas", Value: fmt.Sprintf("%.1f hs", totalHoras), Tone: "amber"},
-			{Label: "Dotación Sugerida", Value: "1 a 2 operarios/turno", Tone: "emerald"},
+			{Label: "Pico Operarios/Turno", Value: fmt.Sprintf("%d operario(s)", maxOp), Tone: "emerald"},
 		},
 		SheetsPreview: []SheetPreview{
 			{
@@ -441,7 +496,7 @@ func generarGraficoProyeccionStaffing(ctx context.Context, db *pgxpool.Pool, id,
 	return &CallToolResult{
 		Content: []ToolContent{{
 			Type: "text",
-			Text: fmt.Sprintf("Se generó la visualización de proyección de demanda y staffing (%d prendas estimadas para la próxima semana).", totalPrendas),
+			Text: fmt.Sprintf("Se generó la proyección de demanda y staffing basada en datos históricos reales (%d prendas estimadas para los próximos 7 días).", totalPrendas),
 		}},
 		Artifact: artifact,
 	}, nil
@@ -896,14 +951,14 @@ func buildExcelEjecutivoIntegral(ctx context.Context, db *pgxpool.Pool, f *excel
 	_ = f.SetCellValue(sheet3, "A1", "TRITÓN • Catálogo Oficial de Prendas y Precios Unitarios")
 	_ = f.SetCellStyle(sheet3, "A1", "A1", titleStyle)
 
-	headers3 := []string{"Código", "Prenda / Concepto", "Precio Unitario ($ ARS)", "Se Factura"}
+	headers3 := []string{"Sector", "Prenda / Concepto", "Precio Unitario ($ ARS)", "Se Factura"}
 	for cIdx, h := range headers3 {
 		colName, _ := excelize.ColumnNumberToName(cIdx + 1)
 		_ = f.SetCellValue(sheet3, fmt.Sprintf("%s3", colName), h)
 	}
 	_ = f.SetCellStyle(sheet3, "A3", "D3", headerStyle)
 
-	rowsT, err := db.Query(ctx, "SELECT codigo, nombre, COALESCE(precio_unitario, 0)::float8, se_factura FROM items ORDER BY se_factura DESC, nombre ASC")
+	rowsT, err := db.Query(ctx, "SELECT COALESCE(sector, 'planchado'), nombre, COALESCE(precio_unitario, 0)::float8, se_factura FROM items WHERE activo = true ORDER BY se_factura DESC, nombre ASC")
 	if err == nil {
 		defer rowsT.Close()
 		currRow := 4
@@ -1149,15 +1204,15 @@ func buildExcelAuditoria(ctx context.Context, db *pgxpool.Pool, f *excelize.File
 		SELECT
 			e.codigo_qr,
 			h.nombre,
-			e.fecha_creacion,
-			COALESCE(c.estado_conciliacion, e.estado),
-			COALESCE(c.total_declarado, 0)::int,
-			COALESCE(c.total_procesado, 0)::int,
-			COALESCE(c.diferencia, 0)::int
+			e.creado_en,
+			COALESCE(c.estado, e.estado, 'pendiente'),
+			COALESCE(c.total_remito_prendas, (SELECT COALESCE(SUM(ed.cantidad_declarada), 0)::int FROM envio_detalles ed WHERE ed.envio_id = e.id), 0)::int,
+			COALESCE(c.total_procesado_prendas, 0)::int,
+			COALESCE(c.diferencia_prendas, 0)::int
 		FROM envios e
 		JOIN hoteles h ON h.id = e.hotel_id
-		LEFT JOIN conciliaciones_despacho c ON c.envio_id = e.id
-		ORDER BY e.fecha_creacion DESC
+		LEFT JOIN despachos_conciliacion c ON c.remito_id = e.id OR (c.remito_id IS NULL AND c.hotel_id = e.hotel_id AND c.fecha = e.fecha)
+		ORDER BY e.creado_en DESC
 		LIMIT 50
 	`)
 	if err != nil {
@@ -1543,27 +1598,31 @@ func generarGraficoHeatmapPlanta(ctx context.Context, db *pgxpool.Pool, id strin
 	}, nil
 }
 
-// ── Proyección de Demanda y Temporada (Opción B) ────────────────────────
+// ── Proyección de Demanda y Temporada (Base Histórica Real) ────────────
 func generarGraficoProyeccionTemporada(ctx context.Context, db *pgxpool.Pool, id string, dias int) (*CallToolResult, error) {
-	// Generar serie proyectada a 15 días con fines de semana reforzados
+	dowPrendas, dowKilos, avgP, avgK, _ := loadHistoricalDowStats(ctx, db)
 	startDate := time.Now().AddDate(0, 0, 1)
 	nombresDia := []string{"Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"}
 
-	data := make([]map[string]any, 0)
-	previewRows := make([][]string, 0)
+	data := make([]map[string]any, 0, dias)
+	previewRows := make([][]string, 0, dias)
 	totalPrendas := 0
+	totalKilos := 0.0
 
 	for i := 0; i < dias; i++ {
 		f := startDate.AddDate(0, 0, i)
 		dow := int(f.Weekday())
-		base := 900.0
-		if dow == 5 || dow == 6 || dow == 0 {
-			base = 1250.0 // Pico fin de semana
+		baseP := dowPrendas[dow]
+		baseK := dowKilos[dow]
+		if baseP <= 0 {
+			baseP = avgP
+			baseK = avgK
 		}
 
-		pInt := int(math.Round(base))
-		kilos := math.Round(base * 0.65)
+		pInt := int(math.Round(baseP))
+		kilos := math.Round(baseK*10) / 10
 		totalPrendas += pInt
+		totalKilos += kilos
 
 		data = append(data, map[string]any{
 			"fecha":   fmt.Sprintf("%s %02d/%02d", nombresDia[dow], f.Day(), f.Month()),
@@ -1575,15 +1634,15 @@ func generarGraficoProyeccionTemporada(ctx context.Context, db *pgxpool.Pool, id
 			f.Format("2006-01-02"),
 			nombresDia[dow],
 			fmt.Sprintf("%d prendas", pInt),
-			fmt.Sprintf("%.0f kg", kilos),
+			fmt.Sprintf("%.1f kg", kilos),
 		})
 	}
 
 	artifact := &ArtifactPayload{
 		ID:        id,
 		Type:      "chart",
-		Title:     "Curva Predictiva de Demanda a 15 Días (Temporada Hotelera)",
-		Subtitle:  "Estimación de prendas y kilos por jornada con picos de fin de semana",
+		Title:     fmt.Sprintf("Curva Predictiva de Demanda a %d Días (Base Histórica Real)", dias),
+		Subtitle:  "Estimación de prendas y kilos por jornada a partir de promedios históricos por día de semana",
 		ChartType: "area",
 		XKey:      "fecha",
 		Series: []ChartSeries{
@@ -1592,9 +1651,9 @@ func generarGraficoProyeccionTemporada(ctx context.Context, db *pgxpool.Pool, id
 		},
 		Data: data,
 		KPIs: []ArtifactKPI{
-			{Label: "Total Prendas Proyectadas", Value: fmt.Sprintf("%d", totalPrendas), Tone: "emerald"},
-			{Label: "Kilos Totales Estimados", Value: fmt.Sprintf("%.0f kg", float64(totalPrendas)*0.65), Tone: "brand"},
-			{Label: "Químicos Sugeridos", Value: fmt.Sprintf("%.0f L Detergente", float64(totalPrendas)*0.65*0.015), Tone: "amber"},
+			{Label: "Total Prendas Proyectadas", Value: formatMiles(totalPrendas), Tone: "emerald"},
+			{Label: "Kilos Totales Estimados", Value: fmt.Sprintf("%.1f kg", totalKilos), Tone: "brand"},
+			{Label: "Químicos Sugeridos", Value: fmt.Sprintf("%.1f L Detergente", totalKilos*0.015), Tone: "amber"},
 		},
 		SheetsPreview: []SheetPreview{
 			{
@@ -1608,7 +1667,7 @@ func generarGraficoProyeccionTemporada(ctx context.Context, db *pgxpool.Pool, id
 	return &CallToolResult{
 		Content: []ToolContent{{
 			Type: "text",
-			Text: fmt.Sprintf("Se generó la curva predictiva de demanda para los próximos %d días.", dias),
+			Text: fmt.Sprintf("Se generó la curva predictiva de demanda real para los próximos %d días (%d prendas, %.1f kg estimados).", dias, totalPrendas, totalKilos),
 		}},
 		Artifact: artifact,
 	}, nil
@@ -1750,6 +1809,7 @@ func buildExcelProyeccionDemanda(ctx context.Context, db *pgxpool.Pool, f *excel
 		f.SetCellStyle(sheetName, cell, cell, headerStyle)
 	}
 
+	dowPrendas, dowKilos, avgP, avgK, _ := loadHistoricalDowStats(ctx, db)
 	startDate := time.Now().AddDate(0, 0, 1)
 	nombresDia := []string{"Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"}
 	previewRows := make([][]string, 0)
@@ -1758,12 +1818,13 @@ func buildExcelProyeccionDemanda(ctx context.Context, db *pgxpool.Pool, f *excel
 		row := 5 + i
 		fecha := startDate.AddDate(0, 0, i)
 		dow := int(fecha.Weekday())
-		base := 900.0
-		if dow == 5 || dow == 6 || dow == 0 {
-			base = 1250.0
+		base := dowPrendas[dow]
+		kilos := dowKilos[dow]
+		if base <= 0 {
+			base = avgP
+			kilos = avgK
 		}
 
-		kilos := base * 0.65
 		det := kilos * 0.015
 		blan := kilos * 0.010
 		suav := kilos * 0.008

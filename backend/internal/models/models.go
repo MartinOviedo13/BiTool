@@ -10,6 +10,10 @@ type Hotel struct {
 	Activo           bool    `json:"activo"`
 	TelefonoWhatsApp *string `json:"telefono_whatsapp,omitempty"`
 	WhatsAppActivo   bool    `json:"whatsapp_activo"`
+	Zona             string  `json:"zona,omitempty"`
+	Segmento         string  `json:"segmento,omitempty"`
+	Estrellas        *int    `json:"estrellas,omitempty"`
+	Habitaciones     *int    `json:"habitaciones,omitempty"`
 }
 
 type Item struct {
@@ -21,6 +25,8 @@ type Item struct {
 	CostoManoObra  *float64 `json:"costo_mano_obra,omitempty"`
 	SeFactura      bool     `json:"se_factura"`
 	Sector         string   `json:"sector"`
+	Categoria      string   `json:"categoria,omitempty"`
+	PesoKg         *float64 `json:"peso_kg,omitempty"`
 	Activo         bool     `json:"activo"`
 }
 
@@ -43,7 +49,12 @@ type ResumenGeneral struct {
 	CantidadTotal       int        `json:"cantidad_total"`
 	CantidadFacturable  int        `json:"cantidad_facturable"`
 	CantidadRelavado    int        `json:"cantidad_relavado"`
+	CantidadRotas       int        `json:"cantidad_rotas"`
+	KilosEstimados      float64    `json:"kilos_estimados"`
 	FacturacionEstimada float64    `json:"facturacion_estimada"`
+	CostoTotal          float64    `json:"costo_total"`
+	MargenNeto          float64    `json:"margen_neto"`
+	MargenPct           float64    `json:"margen_pct"`
 }
 
 type RankingHotel struct {
@@ -79,20 +90,24 @@ type PrendaEstrella struct {
 // ComparacionPeriodo agrupa las metricas del periodo actual y el anterior para
 // calcular variaciones en el frontend.
 type ComparacionPeriodo struct {
-	ActualAt              *time.Time `json:"actual_desde"`
-	ActualHasta           *time.Time `json:"actual_hasta"`
-	AnteriorDesde          *time.Time `json:"anterior_desde"`
-	AnteriorHasta          *time.Time `json:"anterior_hasta"`
+	ActualAt                   *time.Time `json:"actual_desde"`
+	ActualHasta                *time.Time `json:"actual_hasta"`
+	AnteriorDesde              *time.Time `json:"anterior_desde"`
+	AnteriorHasta              *time.Time `json:"anterior_hasta"`
 	// Actual
-	CantidadTotalActual       int     `json:"cantidad_total_actual"`
-	CantidadFacturableActual int     `json:"cantidad_facturable_actual"`
-	CantidadRelavadoActual   int     `json:"cantidad_relavado_actual"`
-	FacturacionActual        float64 `json:"facturacion_actual"`
+	CantidadTotalActual        int     `json:"cantidad_total_actual"`
+	CantidadFacturableActual   int     `json:"cantidad_facturable_actual"`
+	CantidadRelavadoActual     int     `json:"cantidad_relavado_actual"`
+	CantidadRotasActual        int     `json:"cantidad_rotas_actual"`
+	FacturacionActual          float64 `json:"facturacion_actual"`
+	MargenActual               float64 `json:"margen_actual"`
 	// Anterior
-	CantidadTotalAnterior       int     `json:"cantidad_total_anterior"`
+	CantidadTotalAnterior      int     `json:"cantidad_total_anterior"`
 	CantidadFacturableAnterior int     `json:"cantidad_facturable_anterior"`
 	CantidadRelavadoAnterior   int     `json:"cantidad_relavado_anterior"`
+	CantidadRotasAnterior      int     `json:"cantidad_rotas_anterior"`
 	FacturacionAnterior        float64 `json:"facturacion_anterior"`
+	MargenAnterior             float64 `json:"margen_anterior"`
 }
 
 // TendenciaRegistro es un punto de la serie temporal (por fecha).
@@ -122,6 +137,7 @@ type LoginRequest struct {
 
 // LoginResponse es la respuesta exitosa del POST /auth/login.
 type LoginResponse struct {
+	ID          int     `json:"id"`
 	Token       string  `json:"token"`
 	Rol         string  `json:"rol"`
 	Username    string  `json:"username"`
@@ -251,13 +267,20 @@ type FichaHotel360 struct {
 	HotelID                   int                  `json:"hotel_id"`
 	HotelNombre               string               `json:"hotel_nombre"`
 	Activo                    bool                 `json:"activo"`
+	Zona                      string               `json:"zona,omitempty"`
+	Segmento                  string               `json:"segmento,omitempty"`
+	Habitaciones              *int                 `json:"habitaciones,omitempty"`
 	FechaDesde                string               `json:"fecha_desde"`
 	FechaHasta                string               `json:"fecha_hasta"`
 	TotalPrendas              int                  `json:"total_prendas"`
 	PrendasFacturables        int                  `json:"prendas_facturables"`
 	PrendasRelavadas          int                  `json:"prendas_relavadas"`
 	PrendasRotas              int                  `json:"prendas_rotas"`
+	KilosEstimados            float64              `json:"kilos_estimados"`
 	FacturacionEstimada       float64              `json:"facturacion_estimada"`
+	CostoTotal                float64              `json:"costo_total"`
+	MargenNeto                float64              `json:"margen_neto"`
+	MargenPct                 float64              `json:"margen_pct"`
 	TasaRelavado              float64              `json:"tasa_relavado"`
 	TasaRotura                float64              `json:"tasa_rotura"`
 	TasaRelavadoPromedioTotal float64              `json:"tasa_relavado_promedio_total"`
