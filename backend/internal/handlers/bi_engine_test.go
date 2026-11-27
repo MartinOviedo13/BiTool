@@ -82,7 +82,7 @@ func TestMCPEndpointRequiresAuth(t *testing.T) {
 	t.Setenv("MCP_API_KEY", "")
 
 	app := NewApp(nil)
-	router := app.RoutesWithAllowedOrigins([]string{"http://localhost:5173"})
+	router := app.RoutesWithAllowedOrigins([]string{"http://localhost:5173", "https://tritonlavadero.vercel.app"})
 
 	// 1. Sin auth -> 401
 	req := httptest.NewRequest(http.MethodGet, "/api/mcp", nil)

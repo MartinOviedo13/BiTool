@@ -16,7 +16,7 @@ func jwtSecret() []byte {
 func parseAllowedOrigins() []string {
 	raw := strings.TrimSpace(os.Getenv("CORS_ALLOWED_ORIGINS"))
 	if raw == "" {
-		return []string{"http://localhost:5173", "http://127.0.0.1:5173"}
+		return []string{"http://localhost:5173", "http://127.0.0.1:5173", "https://tritonlavadero.vercel.app"}
 	}
 	parts := strings.Split(raw, ",")
 	allowed := make([]string, 0, len(parts))
@@ -26,7 +26,7 @@ func parseAllowedOrigins() []string {
 		}
 	}
 	if len(allowed) == 0 {
-		return []string{"http://localhost:5173", "http://127.0.0.1:5173"}
+		return []string{"http://localhost:5173", "http://127.0.0.1:5173", "https://tritonlavadero.vercel.app"}
 	}
 	return allowed
 }

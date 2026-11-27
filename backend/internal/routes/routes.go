@@ -11,7 +11,7 @@ import (
 func AllowedOrigins() []string {
 	raw := strings.TrimSpace(os.Getenv("CORS_ALLOWED_ORIGINS"))
 	if raw == "" {
-		return []string{"http://localhost:5173", "http://127.0.0.1:5173"}
+		return []string{"http://localhost:5173", "http://127.0.0.1:5173", "https://tritonlavadero.vercel.app"}
 	}
 	parts := strings.Split(raw, ",")
 	allowedOrigins := make([]string, 0, len(parts))
@@ -21,7 +21,7 @@ func AllowedOrigins() []string {
 		}
 	}
 	if len(allowedOrigins) == 0 {
-		return []string{"http://localhost:5173", "http://127.0.0.1:5173"}
+		return []string{"http://localhost:5173", "http://127.0.0.1:5173", "https://tritonlavadero.vercel.app"}
 	}
 	return allowedOrigins
 }
